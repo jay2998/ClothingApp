@@ -1,9 +1,29 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_radius.dart';
+import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/cart_model.dart';
+import '../common/shimmer_loading.dart';
+
+/// A line in the bag: thumbnail, title, size/colour, stepper and line total.
+///
+/// Swipe left to remove; the caller surfaces the Undo action.
+/// The tile colours a bag line's photograph sits on, in rotation.
+const _tileColors = <Color>[
+  AppColors.tileRose,
+  AppColors.tileSage,
+  AppColors.tileSand,
+];
+
+/// A stable tile colour for a given line, so rebuilds never reshuffle it.
+///
+/// Takes the id as [Object?] because the cart API returns numeric ids, which
+/// would fail a String parameter at runtime.
+Color _tileColor(Object? id) =>
+    _tileColors[id.toString().hashCode.abs() % _tileColors.length];
 
 class CartItemTile extends StatelessWidget {
   final CartItemModel item;
@@ -19,159 +39,143 @@ class CartItemTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    return Dismissible(
+      key: ValueKey<String>('cart-item-${item.id}'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) => onRemove(),
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.errorBg,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Text(
+              'Remove',
+              style: AppTypography.buttonSmall.copyWith(
+                color: AppColors.error,
+              ),
+            ),
+            const SizedBox(width: AppSpacing.xs),
+            const Icon(
+              Icons.delete_outline,
+              color: AppColors.error,
+              size: 20,
+            ),
+          ],
+        ),
+      ),
+      child: _buildTile(context),
+    );
+  }
+
+  Widget _buildTile(BuildContext context) {
     return Container(
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(AppSpacing.sm + 2),
       decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: AppColors.borderLight, width: 1.2),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.02),
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppRadius.md),
+        border: Border.all(color: AppColors.borderLight),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Real Product Image with frame
+          // Thumbnail
           ClipRRect(
-            borderRadius: BorderRadius.circular(12),
-            child: Container(
-              height: 96,
-              width: 80,
-              color: AppColors.surface,
-              child: CachedNetworkImage(
-                imageUrl: item.resolvedImage,
-                fit: BoxFit.cover,
-                placeholder: (context, url) => Container(
-                  color: AppColors.surface,
-                  child: const Center(
-                    child: SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-                    ),
+            borderRadius: BorderRadius.circular(AppRadius.sm),
+            // Tinted tile behind the photograph, rotating per line.
+            child: ColoredBox(
+              color: _tileColor(item.id),
+              child: SizedBox(
+                height: 112,
+                width: 84,
+                child: CachedNetworkImage(
+                  imageUrl: item.resolvedImage,
+                  fit: BoxFit.cover,
+                  placeholder: (context, url) => const ShimmerBox(
+                    width: double.infinity,
+                    height: double.infinity,
                   ),
-                ),
-                errorWidget: (context, error, stackTrace) => Container(
-                  color: AppColors.surface,
-                  child: const Icon(Icons.checkroom_outlined, color: AppColors.textMuted, size: 28),
+                  errorWidget: (context, error, stackTrace) => const Icon(
+                    Icons.checkroom_outlined,
+                    color: AppColors.textMuted,
+                    size: 26,
+                  ),
                 ),
               ),
             ),
           ),
-          const SizedBox(width: 14),
-          // Product Info & Controls
+          const SizedBox(width: AppSpacing.md),
+
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
               children: [
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
                     Expanded(
                       child: Text(
                         item.title,
-                        style: AppTypography.headingSmall.copyWith(fontSize: 15, fontWeight: FontWeight.w600),
+                        style: AppTypography.titleSmall.copyWith(fontSize: 14),
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
                     ),
-                    InkWell(
-                      onTap: onRemove,
-                      borderRadius: BorderRadius.circular(20),
-                      child: const Padding(
-                        padding: EdgeInsets.all(4.0),
-                        child: Icon(Icons.close_rounded, size: 18, color: AppColors.textMuted),
+                    Semantics(
+                      button: true,
+                      label: 'Remove ${item.title}',
+                      child: InkWell(
+                        onTap: onRemove,
+                        borderRadius: BorderRadius.circular(20),
+                        child: const Padding(
+                          padding: EdgeInsets.all(8),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 16,
+                            color: AppColors.textMuted,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                const SizedBox(height: 6),
-                // Size & Color chips
+                const SizedBox(height: AppSpacing.xs),
+
+                // Size and colour
                 Wrap(
                   spacing: 6,
                   runSpacing: 4,
                   children: [
-                    if (item.selectedSize != null && item.selectedSize!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border, width: 0.8),
-                        ),
-                        child: Text(
-                          'Size: ${item.selectedSize}',
-                          style: AppTypography.bodySmall.copyWith(fontSize: 11, fontWeight: FontWeight.w500, color: AppColors.textPrimary),
-                        ),
-                      ),
-                    if (item.selectedColor != null && item.selectedColor!.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
-                        decoration: BoxDecoration(
-                          color: AppColors.surface,
-                          borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: AppColors.border, width: 0.8),
-                        ),
-                        child: Text(
-                          item.selectedColor!,
-                          style: AppTypography.bodySmall.copyWith(fontSize: 11, color: AppColors.textSecondary),
-                        ),
-                      ),
+                    if ((item.selectedSize ?? '').isNotEmpty)
+                      _MetaTag(label: 'Size ${item.selectedSize}'),
+                    if ((item.selectedColor ?? '').isNotEmpty)
+                      _MetaTag(label: item.selectedColor!),
                   ],
                 ),
-                const SizedBox(height: 10),
-                // Stepper + Total Price
+                const SizedBox(height: AppSpacing.sm),
+
+                // Stepper + line total
                 Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  crossAxisAlignment: CrossAxisAlignment.center,
                   children: [
-                    Container(
-                      decoration: BoxDecoration(
-                        color: AppColors.surface,
-                        border: Border.all(color: AppColors.border, width: 1),
-                        borderRadius: BorderRadius.circular(24),
+                    Flexible(child: _QuantityStepper(
+                      quantity: item.quantity,
+                      onChanged: (q) => onQuantityChanged(q),
+                    )),
+                    const SizedBox(width: 4),
+                    Flexible(
+                      child: Text(
+                        CurrencyFormatter.format(item.itemTotal),
+                        style: AppTypography.price.copyWith(fontSize: 15),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.right,
+                        softWrap: false,
                       ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          InkWell(
-                            onTap: () => onQuantityChanged(item.quantity - 1),
-                            borderRadius: const BorderRadius.horizontal(left: Radius.circular(24)),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              child: Icon(Icons.remove, size: 14, color: AppColors.textPrimary),
-                            ),
-                          ),
-                          Padding(
-                            padding: const EdgeInsets.symmetric(horizontal: 8),
-                            child: Text(
-                              '${item.quantity}',
-                              style: AppTypography.bodySmall.copyWith(
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.textPrimary,
-                              ),
-                            ),
-                          ),
-                          InkWell(
-                            onTap: () => onQuantityChanged(item.quantity + 1),
-                            borderRadius: const BorderRadius.horizontal(right: Radius.circular(24)),
-                            child: const Padding(
-                              padding: EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                              child: Icon(Icons.add, size: 14, color: AppColors.textPrimary),
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Text(
-                      CurrencyFormatter.format(item.itemTotal),
-                      style: AppTypography.price.copyWith(fontSize: 15, fontWeight: FontWeight.w700),
                     ),
                   ],
                 ),
@@ -179,6 +183,102 @@ class CartItemTile extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _MetaTag extends StatelessWidget {
+  final String label;
+
+  const _MetaTag({required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+      decoration: BoxDecoration(
+        color: AppColors.surfaceMuted,
+        borderRadius: BorderRadius.circular(6),
+      ),
+      child: Text(
+        label,
+        style: AppTypography.caption.copyWith(fontSize: 11),
+      ),
+    );
+  }
+}
+
+class _QuantityStepper extends StatelessWidget {
+  final int quantity;
+  final ValueChanged<int> onChanged;
+
+  const _QuantityStepper({required this.quantity, required this.onChanged});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      decoration: BoxDecoration(
+        border: Border.all(color: AppColors.border),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _StepperButton(
+            icon: Icons.remove,
+            semanticLabel: 'Decrease quantity',
+            onTap: () => onChanged(quantity - 1),
+          ),
+          ConstrainedBox(
+            constraints: const BoxConstraints(minWidth: 22, maxWidth: 30),
+            child: Text(
+              '$quantity',
+              textAlign: TextAlign.center,
+              maxLines: 1,
+              style: AppTypography.buttonSmall.copyWith(fontSize: 13),
+            ),
+          ),
+          _StepperButton(
+            icon: Icons.add,
+            semanticLabel: 'Increase quantity',
+            onTap: () => onChanged(quantity + 1),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _StepperButton extends StatelessWidget {
+  final IconData icon;
+  final VoidCallback onTap;
+  final String semanticLabel;
+
+  const _StepperButton({
+    required this.icon,
+    required this.onTap,
+    required this.semanticLabel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: semanticLabel,
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: onTap,
+          customBorder: const CircleBorder(),
+          // 48x48 tap target, 26px visual.
+          child: Center(
+            child: Padding(
+              padding: const EdgeInsets.all(6),
+              child: Icon(icon, size: 14, color: AppColors.textPrimary),
+            ),
+          ),
+        ),
       ),
     );
   }

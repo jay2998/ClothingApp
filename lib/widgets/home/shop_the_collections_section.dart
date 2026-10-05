@@ -4,6 +4,8 @@ import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../providers/product_provider.dart';
+import '../common/section_header.dart';
+import '../common/shimmer_loading.dart';
 
 class ClothingCollectionItem {
   final String title;
@@ -19,7 +21,8 @@ class ClothingCollectionItem {
   });
 }
 
-class ShopTheCollectionsSection extends StatelessWidget {
+/// Editorial collections carousel: tall rounded cards, snap paging, dots.
+class ShopTheCollectionsSection extends StatefulWidget {
   final VoidCallback onNavigateToShop;
   final Function(int)? onNavigateTab;
 
@@ -28,6 +31,18 @@ class ShopTheCollectionsSection extends StatelessWidget {
     required this.onNavigateToShop,
     this.onNavigateTab,
   });
+
+  @override
+  State<ShopTheCollectionsSection> createState() =>
+      _ShopTheCollectionsSectionState();
+}
+
+class _ShopTheCollectionsSectionState extends State<ShopTheCollectionsSection> {
+  static const double _cardHeight = 440;
+  static const double _viewportFraction = 0.82;
+
+  late final PageController _pageController;
+  double _page = 0;
 
   static const List<ClothingCollectionItem> collections = [
     ClothingCollectionItem(
@@ -50,7 +65,30 @@ class ShopTheCollectionsSection extends StatelessWidget {
     ),
   ];
 
-  void _handleCollectionTap(BuildContext context, ClothingCollectionItem item) {
+  @override
+  void initState() {
+    super.initState();
+    _pageController = PageController(viewportFraction: _viewportFraction);
+    _pageController.addListener(_handlePageChanged);
+  }
+
+  void _handlePageChanged() {
+    if (!_pageController.hasClients) return;
+    if (!_pageController.position.hasContentDimensions) return;
+    final page = _pageController.page ?? 0;
+    if ((page - _page).abs() < 0.001) return;
+    if (!mounted) return;
+    setState(() => _page = page);
+  }
+
+  @override
+  void dispose() {
+    _pageController.removeListener(_handlePageChanged);
+    _pageController.dispose();
+    super.dispose();
+  }
+
+  void _handleCollectionTap(ClothingCollectionItem item) {
     final productProvider = Provider.of<ProductProvider>(context, listen: false);
 
     if (item.query == 'women') {
@@ -64,165 +102,179 @@ class ShopTheCollectionsSection extends StatelessWidget {
       productProvider.setSelectedCategory('All Products');
     }
 
-    onNavigateTab?.call(1); // Navigate to Shop screen
+    widget.onNavigateTab?.call(1); // Navigate to Shop screen
   }
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: Colors.white,
-      padding: const EdgeInsets.fromLTRB(16, 32, 16, 24),
+    return Padding(
+      padding: const EdgeInsets.only(top: 32, bottom: 8),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Section Kicker
-          Text(
-            'FIND YOUR FIT',
-            style: AppTypography.bodySmall.copyWith(
-              letterSpacing: 1.6,
-              fontWeight: FontWeight.w600,
-              color: AppColors.textMuted,
-              fontSize: 11,
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: SectionHeader(
+              overline: 'FIND YOUR FIT',
+              title: 'Shop the collections',
+              actionLabel: 'View all',
+              onAction: widget.onNavigateToShop,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: 16),
 
-          // Main Heading
-          Text(
-            'Shop the collections',
-            style: AppTypography.headingLarge.copyWith(
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              color: AppColors.textPrimary,
-              letterSpacing: -0.5,
-            ),
-          ),
-          const SizedBox(height: 4),
-
-          // Subtitle
-          Text(
-            'Pieces worth reaching for, day after day.',
-            style: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textSecondary,
-              fontSize: 13.5,
-            ),
-          ),
-          const SizedBox(height: 20),
-
-          // 3 Collection Cards Carousel / Grid
+          // Snap-scrolling collection cards
           SizedBox(
-            height: 380,
-            child: ListView.separated(
-              scrollDirection: Axis.horizontal,
+            height: _cardHeight,
+            child: PageView.builder(
+              controller: _pageController,
               itemCount: collections.length,
-              separatorBuilder: (context, index) => const SizedBox(width: 14),
+              padEnds: false,
               itemBuilder: (context, index) {
                 final item = collections[index];
-                return GestureDetector(
-                  onTap: () => _handleCollectionTap(context, item),
-                  child: Container(
-                    width: 270,
-                    decoration: BoxDecoration(
-                      borderRadius: BorderRadius.circular(12),
-                      color: AppColors.surface,
-                    ),
-                    child: ClipRRect(
-                      borderRadius: BorderRadius.circular(12),
-                      child: Stack(
-                        fit: StackFit.expand,
-                        children: [
-                          // Background Editorial Photo
-                          CachedNetworkImage(
-                            imageUrl: item.image,
-                            fit: BoxFit.cover,
-                            placeholder: (context, url) => Container(
-                              color: const Color(0xFFF1F1F3),
-                              child: const Center(
-                                child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.primary),
-                              ),
-                            ),
-                            errorWidget: (context, url, error) => Container(
-                              color: const Color(0xFFF1F1F3),
-                              child: const Icon(Icons.checkroom, color: AppColors.textMuted, size: 40),
-                            ),
-                          ),
-
-                          // Subtle Dark Gradient at Bottom
-                          Container(
-                            decoration: BoxDecoration(
-                              gradient: LinearGradient(
-                                begin: Alignment.topCenter,
-                                end: Alignment.bottomCenter,
-                                stops: const [0.55, 1.0],
-                                colors: [
-                                  Colors.transparent,
-                                  Colors.black.withValues(alpha: 0.78),
-                                ],
-                              ),
-                            ),
-                          ),
-
-                          // Bottom Content: Subtitle, Title & Right Arrow
-                          Positioned(
-                            bottom: 16,
-                            left: 16,
-                            right: 16,
-                            child: Row(
-                              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                              crossAxisAlignment: CrossAxisAlignment.end,
-                              children: [
-                                Expanded(
-                                  child: Column(
-                                    crossAxisAlignment: CrossAxisAlignment.start,
-                                    mainAxisSize: MainAxisSize.min,
-                                    children: [
-                                      Text(
-                                        item.subtitle,
-                                        style: TextStyle(
-                                          color: Colors.white.withValues(alpha: 0.85),
-                                          fontSize: 12,
-                                          fontWeight: FontWeight.w400,
-                                        ),
-                                      ),
-                                      const SizedBox(height: 2),
-                                      Text(
-                                        item.title,
-                                        style: const TextStyle(
-                                          color: Colors.white,
-                                          fontSize: 22,
-                                          fontWeight: FontWeight.w700,
-                                          letterSpacing: -0.3,
-                                        ),
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                                Container(
-                                  width: 28,
-                                  height: 28,
-                                  decoration: BoxDecoration(
-                                    shape: BoxShape.circle,
-                                    color: Colors.white.withValues(alpha: 0.25),
-                                  ),
-                                  child: const Icon(
-                                    Icons.arrow_forward_rounded,
-                                    color: Colors.white,
-                                    size: 15,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ),
+                return Padding(
+                  padding: const EdgeInsets.only(left: 16, right: 6),
+                  child: _buildCard(context, item),
                 );
               },
             ),
           ),
+          const SizedBox(height: 18),
+
+          // Page indicator
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16),
+            child: _buildPageIndicator(),
+          ),
         ],
       ),
+    );
+  }
+
+  Widget _buildCard(BuildContext context, ClothingCollectionItem item) {
+    return GestureDetector(
+      onTap: () => _handleCollectionTap(item),
+      child: Container(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(20),
+          color: AppColors.surfaceMuted,
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(20),
+          child: Stack(
+            fit: StackFit.expand,
+            children: [
+              CachedNetworkImage(
+                imageUrl: item.image,
+                fit: BoxFit.cover,
+                placeholder: (context, url) => const ShimmerBox(
+                  width: double.infinity,
+                  height: double.infinity,
+                ),
+                errorWidget: (context, url, error) => Container(
+                  color: AppColors.surfaceMuted,
+                  child: const Icon(
+                    Icons.checkroom,
+                    color: AppColors.textMuted,
+                    size: 40,
+                  ),
+                ),
+              ),
+
+              // Scrim so the type stays legible over any photo
+              Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.topCenter,
+                    end: Alignment.bottomCenter,
+                    stops: const [0.45, 1.0],
+                    colors: [
+                      Colors.transparent,
+                      AppColors.primary.withValues(alpha: 0.82),
+                    ],
+                  ),
+                ),
+              ),
+
+              // Editorial index, top-left
+              Positioned(
+                top: 18,
+                left: 18,
+                child: Text(
+                  '0${collections.indexOf(item) + 1}',
+                  style: AppTypography.overline.copyWith(
+                    color: AppColors.textLight,
+                  ),
+                ),
+              ),
+
+              // Title block, bottom-left
+              Positioned(
+                bottom: 20,
+                left: 20,
+                right: 20,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      item.subtitle.toUpperCase(),
+                      style: AppTypography.overline.copyWith(
+                        color: AppColors.accentGold,
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      item.title,
+                      style: AppTypography.displaySmall.copyWith(
+                        color: AppColors.textLight,
+                        fontSize: 28,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Row(
+                      children: [
+                        Text(
+                          'Explore',
+                          style: AppTypography.buttonSmall.copyWith(
+                            color: AppColors.textLight,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Icon(
+                          Icons.arrow_forward_rounded,
+                          size: 15,
+                          color: AppColors.textLight,
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPageIndicator() {
+    return Row(
+      children: [
+        for (int i = 0; i < collections.length; i++)
+          Container(
+            margin: const EdgeInsets.only(right: 6),
+            height: 4,
+            // Interpolates so the active pill slides between dots.
+            width: 22 - 16 * (_page - i).abs().clamp(0.0, 1.0),
+            decoration: BoxDecoration(
+              color: (_page - i).abs() < 0.5
+                  ? AppColors.primary
+                  : AppColors.borderStrong,
+              borderRadius: BorderRadius.circular(2),
+            ),
+          ),
+      ],
     );
   }
 }

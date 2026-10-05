@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/common/arch_image.dart';
+import '../../widgets/common/atelier_empty_state.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
+import '../../widgets/common/almino_app_bar.dart';
 
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
@@ -18,6 +24,17 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
   bool _emailSent = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // The auth provider is shared, so a failed login can still be holding an
+    // error. Clear it after this frame so the screen does not open on it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Provider.of<AuthProvider>(context, listen: false).clearError();
+    });
+  }
 
   @override
   void dispose() {
@@ -45,21 +62,47 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     final auth = Provider.of<AuthProvider>(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+      backgroundColor: AppColors.linen,
+      appBar: const AlminaAppBar(
+        showLogo: false,
+        showBackButton: true,
+        showWishlistBadge: false,
+        showCartBadge: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: _emailSent ? _buildSuccessView() : _buildFormView(auth),
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              _buildHeaderImage(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                ),
+                child: PaperCard(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: _emailSent
+                      ? _buildSuccessView()
+                      : _buildFormView(auth),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// Arch-cropped collection image that heads the form.
+  Widget _buildHeaderImage() {
+    return ArchImage(
+      imageUrl: AppAssets.fallbackHeroImage,
+      width: double.infinity,
+      height: 190,
+      semanticLabel: 'The Almina Clothing collection',
     );
   }
 
@@ -69,13 +112,20 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
+          Text(
+            'RESET PASSWORD',
+            style: AppTypography.overline.copyWith(
+              color: AppColors.accentGoldDark,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
           Text('Reset Password', style: AppTypography.displayMedium),
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpacing.xs),
           Text(
             'Enter your account email and we will send you a link to reset your password.',
             style: AppTypography.bodyMedium,
           ),
-          const SizedBox(height: 32),
+          const SizedBox(height: AppSpacing.xl),
 
           if (auth.errorMessage != null) ...[
             Container(
@@ -83,7 +133,9 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               decoration: BoxDecoration(
                 color: AppColors.errorBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.error.withValues(alpha: 0.3),
+                ),
               ),
               child: Text(
                 auth.errorMessage!,
@@ -98,10 +150,15 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             label: 'Email Address',
             hintText: 'name@example.com',
             keyboardType: TextInputType.emailAddress,
-            prefixIcon: const Icon(Icons.email_outlined, size: 20, color: AppColors.textMuted),
+            prefixIcon: const Icon(
+              Icons.email_outlined,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
             validator: Validators.validateEmail,
+            autovalidate: true,
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpacing.xl),
 
           CustomButton(
             text: 'Send Reset Link',
@@ -125,10 +182,18 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             color: AppColors.successBg,
             shape: BoxShape.circle,
           ),
-          child: const Icon(Icons.mark_email_read_outlined, size: 36, color: AppColors.success),
+          child: const Icon(
+            Icons.mark_email_read_outlined,
+            size: 36,
+            color: AppColors.success,
+          ),
         ),
         const SizedBox(height: 24),
-        Text('Check Your Email', style: AppTypography.displayMedium, textAlign: TextAlign.center),
+        Text(
+          'Check Your Email',
+          style: AppTypography.displayMedium,
+          textAlign: TextAlign.center,
+        ),
         const SizedBox(height: 12),
         Text(
           'We have dispatched a password recovery email to ${_emailController.text}. Please follow the instructions to secure your account.',

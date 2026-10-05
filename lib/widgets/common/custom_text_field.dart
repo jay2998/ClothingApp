@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_radius.dart';
+import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 
 class CustomTextField extends StatelessWidget {
@@ -15,6 +17,10 @@ class CustomTextField extends StatelessWidget {
   final int maxLines;
   final bool readOnly;
 
+  /// Shows the [validator] message under the field as soon as the user has
+  /// interacted with it, instead of waiting for a submit.
+  final bool autovalidate;
+
   const CustomTextField({
     super.key,
     this.controller,
@@ -28,6 +34,7 @@ class CustomTextField extends StatelessWidget {
     this.onChanged,
     this.maxLines = 1,
     this.readOnly = false,
+    this.autovalidate = false,
   });
 
   @override
@@ -38,13 +45,13 @@ class CustomTextField extends StatelessWidget {
         if (label != null) ...[
           Text(
             label!,
-            style: AppTypography.bodySmall.copyWith(
+            style: AppTypography.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
               letterSpacing: 0.2,
             ),
           ),
-          const SizedBox(height: 6),
+          const SizedBox(height: AppSpacing.xs),
         ],
         TextFormField(
           controller: controller,
@@ -54,7 +61,10 @@ class CustomTextField extends StatelessWidget {
           readOnly: readOnly,
           validator: validator,
           onChanged: onChanged,
-          style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
+          autovalidateMode: autovalidate
+              ? AutovalidateMode.onUserInteraction
+              : AutovalidateMode.disabled,
+          style: AppTypography.bodyLarge.copyWith(fontSize: 14),
           decoration: InputDecoration(
             hintText: hintText,
             hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
@@ -62,26 +72,29 @@ class CustomTextField extends StatelessWidget {
             suffixIcon: suffixIcon,
             filled: true,
             fillColor: AppColors.surface,
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.border),
+            // Inline validation, rendered under the field.
+            errorStyle: AppTypography.caption.copyWith(
+              color: AppColors.error,
             ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: AppSpacing.md,
+              vertical: 14,
             ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.error),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(12),
-              borderSide: const BorderSide(color: AppColors.error, width: 1.2),
-            ),
+            enabledBorder: _border(AppColors.border),
+            focusedBorder: _border(AppColors.primary, width: 1.2),
+            errorBorder: _border(AppColors.error),
+            focusedErrorBorder: _border(AppColors.error, width: 1.2),
+            disabledBorder: _border(AppColors.borderLight),
           ),
         ),
       ],
+    );
+  }
+
+  OutlineInputBorder _border(Color color, {double width = 1}) {
+    return OutlineInputBorder(
+      borderRadius: AppRadius.medium,
+      borderSide: BorderSide(color: color, width: width),
     );
   }
 }

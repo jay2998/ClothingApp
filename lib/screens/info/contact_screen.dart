@@ -3,11 +3,16 @@ import 'package:provider/provider.dart';
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_radius.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../widgets/common/stitch_divider.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/cms_provider.dart';
 import '../../widgets/common/custom_button.dart';
+import '../../widgets/common/app_button.dart';
 import '../../widgets/common/custom_text_field.dart';
+import '../../widgets/common/almino_app_bar.dart';
 
 class ContactScreen extends StatefulWidget {
   const ContactScreen({super.key});
@@ -70,24 +75,55 @@ class _ContactScreenState extends State<ContactScreen> {
   @override
   Widget build(BuildContext context) {
     final cms = Provider.of<CmsProvider>(context);
-    final info = cms.contactInfo;
     final faqs = cms.contactFaqs;
 
-    return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text('Contact Us', style: AppTypography.headingMedium),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
+    // Contact details are only shown when the CMS actually sent them. The
+    // model's placeholders (an address, a support inbox, opening hours) would
+    // otherwise be presented as though the store had published them, so the
+    // raw section is what decides whether each card appears at all.
+    final section = cms.getSectionContent('contact', 'info');
+    final details = <Widget>[
+      if (_providedText(section, 'email').isNotEmpty)
+        _contactCard(
+          icon: Icons.email_outlined,
+          title: 'Email Us',
+          value: _providedText(section, 'email'),
         ),
+      if (_providedText(section, 'phone').isNotEmpty)
+        _contactCard(
+          icon: Icons.phone_outlined,
+          title: 'Call Us',
+          value: _providedText(section, 'phone'),
+          subtitle: _providedText(section, 'hours'),
+        ),
+      if (_providedText(section, 'address').isNotEmpty)
+        _contactCard(
+          icon: Icons.location_on_outlined,
+          title: 'Visit Boutique',
+          value: _providedText(section, 'address'),
+        ),
+    ];
+
+    // Cards with a gap between them, so the list can be dropped in whole.
+    final cards = <Widget>[
+      for (var i = 0; i < details.length; i++) ...[
+        if (i > 0) const SizedBox(height: 10),
+        details[i],
+      ],
+    ];
+
+    return Scaffold(
+      backgroundColor: AppColors.linen,
+      appBar: const AlminaAppBar(
+        showLogo: false,
+        showBackButton: true,
+        showWishlistBadge: false,
+        showCartBadge: false,
+        titleText: 'Contact Us',
       ),
       body: RefreshIndicator(
-        color: AppColors.accentGold,
-        backgroundColor: Colors.white,
+        color: AppColors.terracotta,
+        backgroundColor: AppColors.linen,
         onRefresh: () => cms.loadCmsData(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -95,27 +131,35 @@ class _ContactScreenState extends State<ContactScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Get in Touch', style: AppTypography.displayMedium.copyWith(fontSize: 26)),
-              const SizedBox(height: 8),
               Text(
-                'Have questions regarding a fragrance, shipping timeline, or custom order? Our customer concierge is here to assist.',
+                'GET IN TOUCH',
+                style: AppTypography.overline.copyWith(
+                  color: AppColors.accentGoldDark,
+                ),
+              ),
+              const SizedBox(height: AppSpacing.sm),
+              Text(
+                'Get in Touch',
+                style: AppTypography.displayMedium.copyWith(fontSize: 26),
+              ),
+              const SizedBox(height: AppSpacing.xs),
+              Text(
+                'Have a question about sizing, a shipment, or a custom order? Our customer concierge is here to assist.',
                 style: AppTypography.bodyMedium,
               ),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.lg),
 
-              // Dynamic Store Details Cards from CMS
-              _contactCard(Icons.email_outlined, 'Email Us', info.email, 'We reply within 24 hours'),
-              const SizedBox(height: 10),
-              _contactCard(Icons.phone_outlined, 'Call Us', info.phone, info.hours),
-              const SizedBox(height: 10),
-              _contactCard(Icons.location_on_outlined, 'Visit Boutique', info.address, 'By appointment only'),
-
-              const SizedBox(height: 32),
+              // Store details, only for what the CMS provided. With nothing published the
+              // block disappears entirely rather than inventing an inbox.
+              if (cards.isNotEmpty) ...[
+                ...cards,
+                const SizedBox(height: 32),
+              ],
 
               // Dynamic FAQs Section from CMS
               if (faqs.isNotEmpty) ...[
-                Text('Frequently Asked Questions', style: AppTypography.headingLarge),
-                const SizedBox(height: 12),
+                Text('Frequently Asked Questions', style: AppTypography.titleLarge),
+                const SizedBox(height: AppSpacing.md),
                 ...faqs.map((faq) {
                   return Container(
                     margin: const EdgeInsets.only(bottom: 8),
@@ -145,10 +189,12 @@ class _ContactScreenState extends State<ContactScreen> {
                 }),
                 const SizedBox(height: 32),
               ],
+              const StitchDivider(),
+              const SizedBox(height: AppSpacing.lg),
 
               // Contact Form
-              Text('Send an Inquiry', style: AppTypography.headingLarge),
-              const SizedBox(height: 16),
+              Text('Send an Inquiry', style: AppTypography.titleLarge),
+              const SizedBox(height: AppSpacing.md),
 
               if (_isSent)
                 Container(
@@ -162,12 +208,24 @@ class _ContactScreenState extends State<ContactScreen> {
                     children: [
                       const Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 36),
                       const SizedBox(height: 10),
-                      Text('Message Received!', style: AppTypography.headingSmall),
+                      Text('Message Received!', style: AppTypography.titleSmall),
                       const SizedBox(height: 6),
                       Text(
-                        'Thank you for reaching out. A customer support representative from Velour will contact you shortly.',
+                        'Thank you for reaching out. A customer support representative from Almina Clothing will contact you shortly.',
                         style: AppTypography.bodyMedium,
                         textAlign: TextAlign.center,
+                      ),
+                      const SizedBox(height: 14),
+                      SecondaryButton(
+                        text: 'Send another message',
+                        isExpanded: false,
+                        height: 44,
+                        onPressed: () {
+                          setState(() {
+                            _isSent = false;
+                            _messageController.clear();
+                          });
+                        },
                       ),
                     ],
                   ),
@@ -184,7 +242,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       CustomTextField(
                         controller: _nameController,
                         label: 'Your Name',
-                        hintText: 'Zeeshan Tahir',
+                        hintText: 'Full name',
                         validator: (v) => Validators.validateRequired(v, 'Name'),
                       ),
                       const SizedBox(height: 14),
@@ -199,7 +257,7 @@ class _ContactScreenState extends State<ContactScreen> {
                       CustomTextField(
                         controller: _subjectController,
                         label: 'Subject',
-                        hintText: 'Order inquiry, fragrance recommendation...',
+                        hintText: 'Order inquiry, size help, styling advice...',
                         validator: (v) => Validators.validateRequired(v, 'Subject'),
                       ),
                       const SizedBox(height: 14),
@@ -228,12 +286,28 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 
-  Widget _contactCard(IconData icon, String title, String value, String subtitle) {
+  /// The value for [key], but only when the CMS actually sent a non-empty one.
+  ///
+  /// These details arrive on models that substitute their own placeholders for
+  /// missing fields, so a value is only real if it is present in the raw
+  /// section payload.
+  static String _providedText(Map<String, dynamic>? section, String key) {
+    final value = section?[key];
+    if (value is! String) return '';
+    return value.trim();
+  }
+
+  Widget _contactCard({
+    required IconData icon,
+    required String title,
+    required String value,
+    String subtitle = '',
+  }) {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.borderLight),
       ),
       child: Row(
@@ -241,10 +315,10 @@ class _ContactScreenState extends State<ContactScreen> {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            child: Icon(icon, size: 20, color: AppColors.primary),
+            child: Icon(icon, size: 20, color: AppColors.accentGoldDark),
           ),
           const SizedBox(width: 14),
           Expanded(
@@ -254,7 +328,11 @@ class _ContactScreenState extends State<ContactScreen> {
                 Text(title, style: AppTypography.bodySmall.copyWith(color: AppColors.textMuted)),
                 const SizedBox(height: 2),
                 Text(value, style: AppTypography.headingSmall.copyWith(fontSize: 14)),
-                Text(subtitle, style: AppTypography.bodySmall.copyWith(fontSize: 11)),
+                if (subtitle.isNotEmpty)
+                  Text(
+                    subtitle,
+                    style: AppTypography.bodySmall.copyWith(fontSize: 11),
+                  ),
               ],
             ),
           ),

@@ -4,10 +4,15 @@ import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_radius.dart';
+import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/order_model.dart';
 import '../../providers/order_provider.dart';
+import '../../widgets/common/almino_app_bar.dart';
+import '../../widgets/common/stitch_divider.dart';
+import '../../widgets/common/app_loading_line.dart';
 
 class OrderDetailScreen extends StatefulWidget {
   final dynamic orderId;
@@ -30,7 +35,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   final List<Map<String, dynamic>> _statusFlow = [
     {
       'key': 'pending',
-      'label': 'Order Placed',
+      'label': 'Order placed',
       'icon': Icons.assignment_outlined,
       'desc': 'We have received your order and are reviewing it.',
     },
@@ -38,7 +43,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       'key': 'processing',
       'label': 'Processing',
       'icon': Icons.inventory_2_outlined,
-      'desc': 'Fragrance bottles are being carefully packed for shipment.',
+      'desc': 'Your pieces are being carefully packed for shipment.',
     },
     {
       'key': 'shipped',
@@ -50,7 +55,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       'key': 'delivered',
       'label': 'Delivered',
       'icon': Icons.check_circle_outline_rounded,
-      'desc': 'Your package has arrived. Enjoy your fragrance!',
+      'desc': 'Your package has arrived. Enjoy your new pieces!',
     },
   ];
 
@@ -73,6 +78,94 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
+  /// One dot-and-connector row of the order timeline.
+  Widget _buildTimelineStep({
+    required Map<String, dynamic> stage,
+    required bool isCurrent,
+    required bool isCompleted,
+    required bool isLast,
+  }) {
+    final isDone = isCompleted || isCurrent;
+    final dotColor = isDone ? AppColors.primary : AppColors.border;
+    final iconColor = isDone ? AppColors.textLight : AppColors.textMuted;
+
+    return IntrinsicHeight(
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Rail
+          Column(
+            children: [
+              Container(
+                height: 28,
+                width: 28,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: dotColor,
+                  border: isCurrent
+                      ? Border.all(color: AppColors.terracotta, width: 2)
+                      : null,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  isCompleted
+                      ? Icons.check_rounded
+                      : stage['icon'] as IconData,
+                  size: 15,
+                  color: iconColor,
+                ),
+              ),
+              if (!isLast)
+                Expanded(
+                  child: Container(
+                    width: 1.5,
+                    margin: const EdgeInsets.symmetric(vertical: 2),
+                    color: isCompleted
+                        ? AppColors.primary
+                        : AppColors.border,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(width: AppSpacing.md),
+          Expanded(
+            child: Padding(
+              padding: EdgeInsets.only(bottom: isLast ? 0 : AppSpacing.md),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    stage['label'] as String,
+                    style: AppTypography.titleSmall.copyWith(
+                      fontSize: 14,
+                      color: isDone
+                          ? AppColors.textPrimary
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    isCurrent
+                        ? (stage['desc'] as String)
+                        : isCompleted
+                            ? 'Completed'
+                            : 'Pending',
+                    style: AppTypography.caption.copyWith(
+                      color: isDone
+                          ? AppColors.textSecondary
+                          : AppColors.textMuted,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   int _getCurrentStageIndex(String status) {
     final norm = status.toLowerCase();
     final idx = _statusFlow.indexWhere((s) => s['key'] == norm);
@@ -82,17 +175,38 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        backgroundColor: Colors.white,
-        body: Center(child: CircularProgressIndicator(color: AppColors.primary)),
+      return Scaffold(
+        backgroundColor: AppColors.surface,
+        body: Center(
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              const SizedBox(
+                width: 120,
+                child: AppLoadingLine(color: AppColors.primary),
+              ),
+              const SizedBox(height: AppSpacing.md),
+              Text(
+                'Loading your order',
+                style: AppTypography.caption,
+              ),
+            ],
+          ),
+        ),
       );
     }
 
     final order = _order;
     if (order == null) {
       return Scaffold(
-        backgroundColor: Colors.white,
-        appBar: AppBar(backgroundColor: Colors.white, elevation: 0),
+        backgroundColor: AppColors.linen,
+        appBar: const AlminaAppBar(
+          showLogo: false,
+          showBackButton: true,
+          showWishlistBadge: false,
+          showCartBadge: false,
+          showDivider: false,
+        ),
         body: const Center(child: Text('Order not found.')),
       );
     }
@@ -102,20 +216,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     final formattedDate = DateFormat('MMMM d, yyyy').format(order.date);
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text('Order #${order.id}', style: AppTypography.headingMedium),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+      backgroundColor: AppColors.linen,
+      appBar: AlminaAppBar(
+        showLogo: false,
+        showBackButton: true,
+        showWishlistBadge: false,
+        showCartBadge: false,
+        titleText: 'Order #${order.id}',
       ),
       body: RefreshIndicator(
-        color: AppColors.accentGold,
-        backgroundColor: Colors.white,
+        color: AppColors.terracotta,
+        backgroundColor: AppColors.linen,
         onRefresh: () async => _fetchDetails(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -150,47 +261,30 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               )
             else
               Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.md,
+                  AppSpacing.sm,
+                ),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.md),
                   border: Border.all(color: AppColors.borderLight),
                 ),
-                child: Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: List.generate(_statusFlow.length, (index) {
-                    final stage = _statusFlow[index];
-                    final isCompleted = index <= currentStage;
-                    return Expanded(
-                      child: Column(
-                        children: [
-                          Container(
-                            height: 36,
-                            width: 36,
-                            decoration: BoxDecoration(
-                              shape: BoxShape.circle,
-                              color: isCompleted ? AppColors.primary : Colors.black12,
-                            ),
-                            child: Icon(
-                              stage['icon'] as IconData,
-                              size: 18,
-                              color: isCompleted ? Colors.white : Colors.black45,
-                            ),
-                          ),
-                          const SizedBox(height: 6),
-                          Text(
-                            stage['label'] as String,
-                            style: AppTypography.bodySmall.copyWith(
-                              fontSize: 10,
-                              fontWeight: isCompleted ? FontWeight.w700 : FontWeight.w400,
-                              color: isCompleted ? AppColors.textPrimary : AppColors.textMuted,
-                            ),
-                            textAlign: TextAlign.center,
-                          ),
-                        ],
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text('Order timeline', style: AppTypography.titleLarge),
+                    const SizedBox(height: AppSpacing.md),
+                    for (int i = 0; i < _statusFlow.length; i++)
+                      _buildTimelineStep(
+                        stage: _statusFlow[i],
+                        isCurrent: i == currentStage,
+                        isCompleted: i < currentStage,
+                        isLast: i == _statusFlow.length - 1,
                       ),
-                    );
-                  }),
+                  ],
                 ),
               ),
 
@@ -203,14 +297,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.accentGold.withValues(alpha: 0.3)),
+                  border: Border.all(color: AppColors.terracotta.withValues(alpha: 0.3)),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Row(
                       children: [
-                        const Icon(Icons.local_shipping_outlined, color: AppColors.accentGold, size: 20),
+                        const Icon(Icons.local_shipping_outlined, color: AppColors.terracotta, size: 20),
                         const SizedBox(width: 8),
                         Text(
                           'Courier: ${order.shipment!.courier ?? "Express Rider"}',
@@ -241,12 +335,14 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ],
                 ),
               ),
-              const SizedBox(height: 24),
             ],
+            const SizedBox(height: AppSpacing.md),
+            const StitchDivider(),
+            const SizedBox(height: AppSpacing.lg),
 
             // Order Items
-            Text('Items in Order', style: AppTypography.headingSmall),
-            const SizedBox(height: 12),
+            Text('Items in Order', style: AppTypography.titleLarge),
+            const SizedBox(height: AppSpacing.sm),
             Container(
               padding: const EdgeInsets.all(16),
               decoration: BoxDecoration(
@@ -328,13 +424,41 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     style: AppTypography.bodySmall,
                   ),
 
-                  const Divider(height: 24, color: AppColors.border),
+const Divider(height: 24, color: AppColors.border),
 
+                  Text('Payment Summary', style: AppTypography.headingSmall.copyWith(fontSize: 14)),
+                  const SizedBox(height: 10),
+
+                  // Each line is a value the order itself carries, so the
+                  // figures a shopper sees here are the ones that were
+                  // charged: subtotal, what was taken off, shipping, then the
+                  // total. A server-side delivery charge that the bag never
+                  // showed is visible on its own line for exactly that reason.
+                  _summaryLine(
+                    'Subtotal',
+                    CurrencyFormatter.format(order.subtotal),
+                  ),
+                  if (order.discount > 0)
+                    _summaryLine(
+                      'Discount',
+                      '-${CurrencyFormatter.format(order.discount)}',
+                      valueColor: AppColors.success,
+                    ),
+                  _summaryLine(
+                    'Shipping',
+                    CurrencyFormatter.format(order.shippingFee),
+                  ),
+                  const Divider(height: 16, color: AppColors.borderLight),
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
                       Text('Total Paid', style: AppTypography.headingSmall),
-                      Text(CurrencyFormatter.format(order.total), style: AppTypography.displayMedium.copyWith(fontSize: 18)),
+                      Text(
+                        CurrencyFormatter.format(order.total),
+                        style: AppTypography.displayMedium.copyWith(
+                          fontSize: 18,
+                        ),
+                      ),
                     ],
                   ),
                 ],
@@ -347,4 +471,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     ),
   );
 }
+
+/// One label-and-value line in the payment summary.
+  Widget _summaryLine(
+    String label,
+    String value, {
+    Color? valueColor,
+  }) {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 6),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Text(label, style: AppTypography.bodySmall),
+Text(
+            value,
+            style: AppTypography.bodySmall.copyWith(
+              fontWeight: FontWeight.w600,
+              color: valueColor,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

@@ -1,15 +1,26 @@
 import 'package:flutter/material.dart';
+import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_typography.dart';
 import '../../core/constants/app_assets.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/constants/app_typography.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/cms_provider.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
 import '../main_navigation_screen.dart';
+import '../../widgets/common/app_loading_line.dart';
+import '../../widgets/common/shimmer_loading.dart';
 
-/// Luxury Splash Screen for ZeeScents - Solid Black Dark Mode
+/// Splash screen for Almina Clothing.
+///
+/// A doorway-shaped arch opens in the centre on a linen page and grows to fill
+/// the screen, revealing the collection photograph, as the ALMINA wordmark
+/// settles in with animated letter spacing.
+///
+/// The animation, the data preloading and the hand-off to the tab shell are
+/// unchanged — nothing here gates or persists anything.
 class SplashScreen extends StatefulWidget {
   const SplashScreen({super.key});
 
@@ -20,8 +31,9 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late AnimationController _animController;
-  late Animation<double> _fadeAnimation;
-  late Animation<double> _scaleAnimation;
+  late Animation<double> _archGrowth;
+  late Animation<double> _wordmarkFade;
+  late Animation<double> _wordmarkTracking;
 
   @override
   void initState() {
@@ -31,20 +43,28 @@ class _SplashScreenState extends State<SplashScreen>
       duration: const Duration(milliseconds: 1400),
     );
 
-    _fadeAnimation = CurvedAnimation(
+    // The arch grows from a small doorway to the full screen.
+    _archGrowth = CurvedAnimation(
       parent: _animController,
-      curve: Curves.easeInCubic,
+      curve: Curves.easeInOutCubic,
     );
 
-    _scaleAnimation = Tween<double>(begin: 0.88, end: 1.0).animate(
-      CurvedAnimation(
-        parent: _animController,
-        curve: Curves.easeOutCubic,
-      ),
+    // The wordmark settles late, once the arch has opened out.
+    _wordmarkFade = CurvedAnimation(
+      parent: _animController,
+      curve: const Interval(0.45, 1, curve: Curves.easeOut),
+    );
+    _wordmarkTracking = CurvedAnimation(
+      parent: _animController,
+      curve: const Interval(0.45, 1, curve: Curves.easeOutCubic),
     );
 
     _animController.forward();
-    _bootstrapAppData();
+
+    // Kick off the preloads after the first frame. Calling them straight from
+    // initState notifies listeners while the tree is still building, which
+    // trips Flutter's "setState() called during build" assertion.
+    WidgetsBinding.instance.addPostFrameCallback((_) => _bootstrapAppData());
   }
 
   @override
@@ -88,81 +108,140 @@ class _SplashScreenState extends State<SplashScreen>
     }
   }
 
+  static double _lerp(double a, double b, double t) => a + (b - a) * t;
+
   @override
   Widget build(BuildContext context) {
+    final media = MediaQuery.sizeOf(context);
+    final startWidth = media.width * 0.42;
+    final startHeight = media.height * 0.34;
+
     return Scaffold(
-      backgroundColor: Colors.black,
-      body: Stack(
-        children: [
-          // Central White Brand Logo & Tagline
-          Center(
-            child: FadeTransition(
-              opacity: _fadeAnimation,
-              child: ScaleTransition(
-                scale: _scaleAnimation,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    // Brand Logo from assets tinted white
-                    Image.asset(
-                      AppAssets.logo,
-                      width: 180,
-                      height: 85,
-                      fit: BoxFit.contain,
-                      color: Colors.white,
-                      errorBuilder: (context, error, stackTrace) => Column(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Text(
-                            'VELOUR',
-                            style: AppTypography.displayLarge.copyWith(
-                              letterSpacing: 5,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w800,
-                              color: Colors.white,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'CONTEMPORARY CLOTHING',
-                      style: AppTypography.badge.copyWith(
-                        color: AppColors.accentGold,
-                        letterSpacing: 3.5,
-                        fontSize: 10,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
+      backgroundColor: AppColors.linen,
+      body: AnimatedBuilder(
+        animation: _animController,
+        builder: (context, _) {
+          final t = _archGrowth.value;
+
+          final width = _lerp(startWidth, media.width, t);
+          final height = _lerp(startHeight, media.height, t);
+          // A doorway dome that relaxes into a vault as it fills.
+          final radius = _lerp(
+            startWidth / 2,
+            (media.width < media.height ? media.width : media.height) * 0.34,
+            t,
+          );
+
+          return Stack(
+            children: [
+              Center(
+                child: SizedBox(
+                  width: width,
+                  height: height,
+                  child: ClipRRect(
+                    borderRadius:
+                        BorderRadius.vertical(top: Radius.circular(radius)),
+                    child: _buildArchContent(),
+                  ),
                 ),
               ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
+  Widget _buildArchContent() {
+    return Stack(
+      fit: StackFit.expand,
+      children: [
+        // The collection photograph
+        CachedNetworkImage(
+          imageUrl: AppAssets.fallbackHeroImage,
+          fit: BoxFit.cover,
+          placeholder: (context, url) => const ShimmerLoading(
+            child: ShimmerBox(borderRadius: 0),
+          ),
+          errorWidget: (context, url, error) => Container(color: AppColors.ink),
+        ),
+
+        // Scrim so the wordmark stays legible over any frame of the photo
+        DecoratedBox(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              stops: const [0, 0.45, 1],
+              colors: [
+                AppColors.ink.withValues(alpha: 0.12),
+                AppColors.ink.withValues(alpha: 0.20),
+                AppColors.ink.withValues(alpha: 0.72),
+              ],
             ),
           ),
+        ),
 
-          // Bottom subtle loading indicator & text
-          Positioned(
-            bottom: 44,
-            left: 0,
-            right: 0,
+        // The ALMINA wordmark, tracking in as the arch opens
+        Center(
+          child: FadeTransition(
+            opacity: _wordmarkFade,
             child: Column(
+              mainAxisSize: MainAxisSize.min,
               children: [
-                SizedBox(
-                  width: 22,
-                  height: 22,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 1.8,
-                    valueColor: AlwaysStoppedAnimation<Color>(
-                      AppColors.accentGold.withValues(alpha: 0.8),
+                Text(
+                  'ALMINA',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.displayLarge.copyWith(
+                    color: AppColors.paper,
+                    fontSize: 34,
+                    letterSpacing:
+                        _lerp(18, 5, _wordmarkTracking.value),
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.sm),
+                Opacity(
+                  opacity: _wordmarkFade.value,
+                  child: Text(
+                    'CLOTHING',
+                    style: AppTypography.overline.copyWith(
+                      color: AppColors.paper,
+                      fontSize: 9,
+                      letterSpacing:
+                          _lerp(9, 3, _wordmarkTracking.value),
                     ),
                   ),
                 ),
-                const SizedBox(height: 18),
+              ],
+            ),
+          ),
+        ),
+
+        // Loading line and tagline, anchored to the foot of the arch
+        Align(
+          alignment: Alignment.bottomCenter,
+          child: Padding(
+            padding: EdgeInsets.only(
+              bottom: AppSpacing.xl,
+              // Hold the line clear of the arch's rounded shoulders.
+              left: AppSpacing.xl,
+              right: AppSpacing.xl,
+            ),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SizedBox(
+                  width: 90,
+                  height: 2,
+                  child: AppLoadingLine(
+                    color: AppColors.terracottaOnInk,
+                  ),
+                ),
+                const SizedBox(height: AppSpacing.md),
                 Text(
-                  'EXCELLENCE IN EVERY DROP',
+                  'CUT WITH INTENTION',
                   style: AppTypography.bodySmall.copyWith(
-                    color: Colors.white54,
+                    color: AppColors.paper.withValues(alpha: 0.75),
                     fontSize: 9,
                     letterSpacing: 2.0,
                   ),
@@ -170,8 +249,8 @@ class _SplashScreenState extends State<SplashScreen>
               ],
             ),
           ),
-        ],
-      ),
+        ),
+      ],
     );
   }
 }

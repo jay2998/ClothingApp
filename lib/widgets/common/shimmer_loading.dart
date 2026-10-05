@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_radius.dart';
 
 /// Luxury Shimmer effect container with sweeping gradient beam
 class ShimmerLoading extends StatefulWidget {
@@ -44,8 +46,8 @@ class _ShimmerLoadingState extends State<ShimmerLoading>
       return widget.child;
     }
 
-    final base = widget.baseColor ?? const Color(0xFFE2E2E2);
-    final highlight = widget.highlightColor ?? const Color(0xFFFAFAFA);
+    final base = widget.baseColor ?? AppColors.skeleton;
+    final highlight = widget.highlightColor ?? AppColors.skeletonHighlight;
 
     return AnimatedBuilder(
       animation: _controller,
@@ -88,7 +90,7 @@ class ShimmerBox extends StatelessWidget {
     super.key,
     this.width,
     this.height,
-    this.borderRadius = 8,
+    this.borderRadius = AppRadius.sm,
     this.color,
   });
 
@@ -98,7 +100,7 @@ class ShimmerBox extends StatelessWidget {
       width: width,
       height: height,
       decoration: BoxDecoration(
-        color: color ?? const Color(0xFFE8E8E8),
+        color: color ?? AppColors.skeleton,
         borderRadius: BorderRadius.circular(borderRadius),
       ),
     );

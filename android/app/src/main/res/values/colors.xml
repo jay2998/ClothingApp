@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Matches the Flutter splash (Colors.black) so the handoff from the
+         native launch window to the first Flutter frame is invisible. -->
+    <color name="launch_background">#000000</color>
+</resources>

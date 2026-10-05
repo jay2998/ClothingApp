@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_typography.dart';
+import '../../core/constants/app_radius.dart';
+import 'app_button.dart';
 
+/// Backwards-compatible wrapper over [PrimaryButton] / [SecondaryButton].
+///
+/// Kept so the existing call sites keep compiling and behaving identically.
+/// Prefer [PrimaryButton] and [SecondaryButton] in new code.
 class CustomButton extends StatelessWidget {
   final String text;
   final VoidCallback? onPressed;
@@ -22,83 +26,33 @@ class CustomButton extends StatelessWidget {
     this.backgroundColor,
     this.textColor,
     this.icon,
-    this.height = 50,
-    this.borderRadius = 25,
+    this.height = 52,
+    this.borderRadius = AppRadius.md,
   });
 
   @override
   Widget build(BuildContext context) {
     if (isOutlined) {
-      return SizedBox(
+      return SecondaryButton(
+        text: text,
+        onPressed: onPressed,
+        isLoading: isLoading,
+        icon: icon,
         height: height,
-        width: double.infinity,
-        child: OutlinedButton(
-          onPressed: isLoading ? null : onPressed,
-          style: OutlinedButton.styleFrom(
-            side: const BorderSide(color: AppColors.primary, width: 1.2),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(borderRadius),
-            ),
-          ),
-          child: isLoading
-              ? const SizedBox(
-                  height: 20,
-                  width: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
-                  ),
-                )
-              : Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    if (icon != null) ...[icon!, const SizedBox(width: 8)],
-                    Text(
-                      text,
-                      style: AppTypography.button.copyWith(
-                        color: textColor ?? AppColors.primary,
-                      ),
-                    ),
-                  ],
-                ),
-        ),
+        borderRadius: borderRadius,
+        textColor: textColor,
       );
     }
 
-    return SizedBox(
+    return PrimaryButton(
+      text: text,
+      onPressed: onPressed,
+      isLoading: isLoading,
+      icon: icon,
       height: height,
-      width: double.infinity,
-      child: ElevatedButton(
-        onPressed: isLoading ? null : onPressed,
-        style: ElevatedButton.styleFrom(
-          backgroundColor: backgroundColor ?? AppColors.primary,
-          elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(borderRadius),
-          ),
-        ),
-        child: isLoading
-            ? const SizedBox(
-                height: 20,
-                width: 20,
-                child: CircularProgressIndicator(
-                  strokeWidth: 2,
-                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                ),
-              )
-            : Row(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  if (icon != null) ...[icon!, const SizedBox(width: 8)],
-                  Text(
-                    text,
-                    style: AppTypography.button.copyWith(
-                      color: textColor ?? AppColors.textLight,
-                    ),
-                  ),
-                ],
-              ),
-      ),
+      borderRadius: borderRadius,
+      backgroundColor: backgroundColor,
+      textColor: textColor,
     );
   }
 }

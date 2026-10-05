@@ -13,15 +13,15 @@ class LuxuryBadge extends StatelessWidget {
     super.key,
     required this.label,
     this.backgroundColor = AppColors.accentGoldLight,
-    this.textColor = AppColors.accentGold,
+    this.textColor = AppColors.ink,
     this.isSmall = false,
     this.isSale = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bg = isSale ? const Color(0xFFFEF2F2) : backgroundColor;
-    final fg = isSale ? const Color(0xFFDC2626) : textColor;
+    final bg = isSale ? AppColors.errorBg : backgroundColor;
+    final fg = isSale ? AppColors.error : textColor;
 
     return Container(
       padding: EdgeInsets.symmetric(

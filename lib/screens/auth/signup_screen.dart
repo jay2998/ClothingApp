@@ -1,11 +1,17 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/common/arch_image.dart';
+import '../../widgets/common/atelier_empty_state.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
+import '../../widgets/common/almino_app_bar.dart';
 import 'login_screen.dart';
 import 'google_auth_webview_screen.dart';
 
@@ -29,9 +35,22 @@ class _SignupScreenState extends State<SignupScreen> {
 
   // Step 2 OTP flow
   bool _isVerificationRequested = false;
-  final List<TextEditingController> _otpControllers =
-      List.generate(6, (_) => TextEditingController());
+  final List<TextEditingController> _otpControllers = List.generate(
+    6,
+    (_) => TextEditingController(),
+  );
   final List<FocusNode> _otpFocusNodes = List.generate(6, (_) => FocusNode());
+
+  @override
+  void initState() {
+    super.initState();
+    // The auth provider is shared, so a failed login can still be holding an
+    // error. Clear it after this frame so the screen does not open on it.
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      Provider.of<AuthProvider>(context, listen: false).clearError();
+    });
+  }
 
   @override
   void dispose() {
@@ -105,7 +124,9 @@ class _SignupScreenState extends State<SignupScreen> {
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Account successfully created! Welcome to Velour.'),
+          content: Text(
+            'Account successfully created! Welcome to Almina Clothing.',
+          ),
           backgroundColor: AppColors.success,
         ),
       );
@@ -118,27 +139,54 @@ class _SignupScreenState extends State<SignupScreen> {
     final auth = Provider.of<AuthProvider>(context);
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.textPrimary),
-          onPressed: () {
-            if (_isVerificationRequested) {
-              setState(() => _isVerificationRequested = false);
-            } else {
-              Navigator.pop(context);
-            }
-          },
-        ),
+      backgroundColor: AppColors.linen,
+      appBar: AlminaAppBar(
+        showLogo: false,
+        showBackButton: true,
+        showWishlistBadge: false,
+        showCartBadge: false,
+        onBack: () {
+          if (_isVerificationRequested) {
+            setState(() => _isVerificationRequested = false);
+          } else {
+            Navigator.pop(context);
+          }
+        },
       ),
       body: SafeArea(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-          child: _isVerificationRequested ? _buildOtpVerificationStep(auth) : _buildRegistrationForm(auth),
+          physics: const AlwaysScrollableScrollPhysics(),
+          child: Column(
+            children: [
+              _buildHeaderImage(),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(
+                  AppSpacing.md,
+                  AppSpacing.lg,
+                  AppSpacing.md,
+                  AppSpacing.xl,
+                ),
+                child: PaperCard(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: _isVerificationRequested
+                      ? _buildOtpVerificationStep(auth)
+                      : _buildRegistrationForm(auth),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
+    );
+  }
+
+  /// Arch-cropped collection image that heads the form.
+  Widget _buildHeaderImage() {
+    return ArchImage(
+      imageUrl: AppAssets.fallbackHeroImage,
+      width: double.infinity,
+      height: 190,
+      semanticLabel: 'The Almina Clothing collection',
     );
   }
 
@@ -148,13 +196,20 @@ class _SignupScreenState extends State<SignupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Create Account', style: AppTypography.displayMedium),
-          const SizedBox(height: 8),
           Text(
-            'Join the Velour community for early access to new collections and private member benefits.',
+            'CREATE ACCOUNT',
+            style: AppTypography.overline.copyWith(
+              color: AppColors.accentGoldDark,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+          Text('Create Account', style: AppTypography.displayMedium),
+          const SizedBox(height: AppSpacing.xs),
+          Text(
+            'Join the Almina Clothing community for early access to new collections and private member benefits.',
             style: AppTypography.bodyMedium,
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpacing.xl),
 
           if (auth.errorMessage != null) ...[
             Container(
@@ -162,16 +217,24 @@ class _SignupScreenState extends State<SignupScreen> {
               decoration: BoxDecoration(
                 color: AppColors.errorBg,
                 borderRadius: BorderRadius.circular(10),
-                border: Border.all(color: AppColors.error.withValues(alpha: 0.3)),
+                border: Border.all(
+                  color: AppColors.error.withValues(alpha: 0.3),
+                ),
               ),
               child: Row(
                 children: [
-                  const Icon(Icons.error_outline, size: 18, color: AppColors.error),
+                  const Icon(
+                    Icons.error_outline,
+                    size: 18,
+                    color: AppColors.error,
+                  ),
                   const SizedBox(width: 8),
                   Expanded(
                     child: Text(
                       auth.errorMessage!,
-                      style: AppTypography.bodySmall.copyWith(color: AppColors.error),
+                      style: AppTypography.bodySmall.copyWith(
+                        color: AppColors.error,
+                      ),
                     ),
                   ),
                 ],
@@ -186,8 +249,10 @@ class _SignupScreenState extends State<SignupScreen> {
                 child: CustomTextField(
                   controller: _firstNameController,
                   label: 'First Name',
-                  hintText: 'Zeeshan',
-                  validator: (v) => Validators.validateRequired(v, 'First Name'),
+                  hintText: 'First name',
+                  validator: (v) =>
+                      Validators.validateRequired(v, 'First Name'),
+                  autovalidate: true,
                 ),
               ),
               const SizedBox(width: 12),
@@ -195,8 +260,9 @@ class _SignupScreenState extends State<SignupScreen> {
                 child: CustomTextField(
                   controller: _lastNameController,
                   label: 'Last Name',
-                  hintText: 'Tahir',
+                  hintText: 'Last name',
                   validator: (v) => Validators.validateRequired(v, 'Last Name'),
+                  autovalidate: true,
                 ),
               ),
             ],
@@ -208,46 +274,72 @@ class _SignupScreenState extends State<SignupScreen> {
             label: 'Email Address',
             hintText: 'name@example.com',
             keyboardType: TextInputType.emailAddress,
-            prefixIcon: const Icon(Icons.email_outlined, size: 20, color: AppColors.textMuted),
+            prefixIcon: const Icon(
+              Icons.email_outlined,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
             validator: Validators.validateEmail,
+            autovalidate: true,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.md),
 
           CustomTextField(
             controller: _passwordController,
             label: 'Password (min 8 chars)',
             hintText: 'Create a password',
             obscureText: _obscurePassword,
-            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: AppColors.textMuted),
+            prefixIcon: const Icon(
+              Icons.lock_outline_rounded,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
             suffixIcon: IconButton(
+              tooltip: _obscurePassword ? 'Show password' : 'Hide password',
               icon: Icon(
-                _obscurePassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                _obscurePassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
                 size: 20,
                 color: AppColors.textMuted,
               ),
-              onPressed: () => setState(() => _obscurePassword = !_obscurePassword),
+              onPressed: () =>
+                  setState(() => _obscurePassword = !_obscurePassword),
             ),
             validator: Validators.validatePassword,
+            autovalidate: true,
           ),
-          const SizedBox(height: 18),
+          const SizedBox(height: AppSpacing.md),
 
           CustomTextField(
             controller: _confirmPasswordController,
             label: 'Confirm Password',
             hintText: 'Re-enter password',
             obscureText: _obscureConfirmPassword,
-            prefixIcon: const Icon(Icons.lock_outline_rounded, size: 20, color: AppColors.textMuted),
+            prefixIcon: const Icon(
+              Icons.lock_outline_rounded,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
             suffixIcon: IconButton(
+              tooltip: _obscureConfirmPassword
+                  ? 'Show password'
+                  : 'Hide password',
               icon: Icon(
-                _obscureConfirmPassword ? Icons.visibility_off_outlined : Icons.visibility_outlined,
+                _obscureConfirmPassword
+                    ? Icons.visibility_off_outlined
+                    : Icons.visibility_outlined,
                 size: 20,
                 color: AppColors.textMuted,
               ),
-              onPressed: () => setState(() => _obscureConfirmPassword = !_obscureConfirmPassword),
+              onPressed: () => setState(
+                () => _obscureConfirmPassword = !_obscureConfirmPassword,
+              ),
             ),
             validator: Validators.validatePassword,
+            autovalidate: true,
           ),
-          const SizedBox(height: 28),
+          const SizedBox(height: AppSpacing.xl),
 
           CustomButton(
             text: 'Send Verification Code',
@@ -259,16 +351,20 @@ class _SignupScreenState extends State<SignupScreen> {
           // Social Login Divider
           Row(
             children: [
+              // Two equal halves either side of the label, so the rules are
+              // always the same length.
               const Expanded(child: Divider(color: AppColors.border)),
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 14),
                 child: Text(
-                  'OR CONTINUE WITH',
+                  'or',
                   style: AppTypography.badge.copyWith(
                     color: AppColors.textMuted,
-                    fontSize: 10,
-                    letterSpacing: 1.2,
+                    fontSize: 12,
+                    letterSpacing: 0.2,
                   ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
                 ),
               ),
               const Expanded(child: Divider(color: AppColors.border)),
@@ -281,7 +377,9 @@ class _SignupScreenState extends State<SignupScreen> {
             onPressed: () async {
               final result = await Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const GoogleAuthWebViewScreen()),
+                MaterialPageRoute(
+                  builder: (_) => const GoogleAuthWebViewScreen(),
+                ),
               );
               if (result == true && mounted) {
                 Navigator.pop(context);
@@ -293,7 +391,7 @@ class _SignupScreenState extends State<SignupScreen> {
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(14),
               ),
-              backgroundColor: Colors.white,
+              backgroundColor: AppColors.linen,
             ),
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
@@ -306,7 +404,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     child: Text(
                       'G',
                       style: AppTypography.headingLarge.copyWith(
-                        color: const Color(0xFF4285F4),
+                        color: AppColors.googleBlue,
                         fontWeight: FontWeight.w900,
                         fontSize: 18,
                       ),
@@ -314,12 +412,16 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                 ),
                 const SizedBox(width: 10),
-                Text(
-                  'Continue with Google',
-                  style: AppTypography.button.copyWith(
-                    color: AppColors.textPrimary,
-                    fontWeight: FontWeight.w600,
-                    fontSize: 14,
+                Flexible(
+                  child: Text(
+                    'Continue with Google',
+                    style: AppTypography.button.copyWith(
+                      color: AppColors.textPrimary,
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ],
@@ -330,20 +432,31 @@ class _SignupScreenState extends State<SignupScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text('Already have an account? ', style: AppTypography.bodyMedium),
-              GestureDetector(
-                onTap: () {
-                  Navigator.pushReplacement(
-                    context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
-                  );
-                },
+              Flexible(
                 child: Text(
-                  'Sign In',
-                  style: AppTypography.bodyMedium.copyWith(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textPrimary,
-                    decoration: TextDecoration.underline,
+                  'Already have an account? ',
+                  style: AppTypography.bodyMedium,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              Flexible(
+                child: GestureDetector(
+                  onTap: () {
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    );
+                  },
+                  child: Text(
+                    'Sign In',
+                    style: AppTypography.bodyMedium.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.textPrimary,
+                      decoration: TextDecoration.underline,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
                   ),
                 ),
               ),
@@ -358,13 +471,20 @@ class _SignupScreenState extends State<SignupScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text(
+          'VERIFY EMAIL',
+          style: AppTypography.overline.copyWith(
+            color: AppColors.accentGoldDark,
+          ),
+        ),
+        const SizedBox(height: AppSpacing.sm),
         Text('Verify Email', style: AppTypography.displayMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: AppSpacing.xs),
         Text(
           'We have sent a 6-digit verification code to ${_emailController.text}. Enter the code below to complete your registration.',
           style: AppTypography.bodyMedium,
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: AppSpacing.xl),
 
         if (auth.errorMessage != null) ...[
           Container(
@@ -376,12 +496,18 @@ class _SignupScreenState extends State<SignupScreen> {
             ),
             child: Row(
               children: [
-                const Icon(Icons.error_outline, size: 18, color: AppColors.error),
+                const Icon(
+                  Icons.error_outline,
+                  size: 18,
+                  color: AppColors.error,
+                ),
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
                     auth.errorMessage!,
-                    style: AppTypography.bodySmall.copyWith(color: AppColors.error),
+                    style: AppTypography.bodySmall.copyWith(
+                      color: AppColors.error,
+                    ),
                   ),
                 ),
               ],
@@ -414,7 +540,10 @@ class _SignupScreenState extends State<SignupScreen> {
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.primary, width: 1.5),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 1.5,
+                    ),
                   ),
                 ),
                 onChanged: (val) {

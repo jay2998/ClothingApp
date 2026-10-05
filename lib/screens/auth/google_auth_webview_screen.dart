@@ -5,6 +5,8 @@ import '../../core/api/api_endpoints.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
 import '../../providers/auth_provider.dart';
+import '../../widgets/common/almino_app_bar.dart';
+import '../../widgets/common/app_loading_line.dart';
 
 /// In-app Google OAuth Login Webview Screen
 /// Intercepts the backend redirection to /auth/google/callback?code=...
@@ -119,26 +121,14 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text(
-          'Google Sign-In',
-          style: AppTypography.headingMedium.copyWith(fontSize: 17),
-        ),
-        leading: IconButton(
-          icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
-        bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(0.8),
-          child: Container(
-            color: AppColors.border,
-            height: 0.8,
-          ),
-        ),
+      backgroundColor: AppColors.linen,
+      appBar: const AlminaAppBar(
+        showLogo: false,
+        showBackButton: true,
+        showWishlistBadge: false,
+        showCartBadge: false,
+        titleText: 'Google Sign-In',
+        leadingIcon: Icons.close_rounded,
       ),
       body: Stack(
         children: [
@@ -193,12 +183,8 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const SizedBox(
-                      width: 32,
-                      height: 32,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.2,
-                        valueColor: AlwaysStoppedAnimation<Color>(AppColors.accentGold),
-                      ),
+                      width: 90,
+                      child: AppLoadingLine(),
                     ),
                     const SizedBox(height: 16),
                     Text(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/constants/app_colors.dart';
 import 'shimmer_loading.dart';
 
 /// Banner skeleton loader for Home and Shop header
@@ -19,7 +20,7 @@ class BannerSkeleton extends StatelessWidget {
         height: height,
         width: double.infinity,
         decoration: BoxDecoration(
-          color: const Color(0xFFE0E0E0),
+          color: AppColors.skeleton,
           borderRadius: BorderRadius.circular(borderRadius),
         ),
       ),

@@ -2,9 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_radius.dart';
+import '../../core/constants/app_spacing.dart';
+import '../../widgets/common/stitch_divider.dart';
 import '../../core/constants/app_typography.dart';
 import '../../providers/cms_provider.dart';
 import '../../widgets/common/luxury_badge.dart';
+import '../../widgets/common/almino_app_bar.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -13,24 +17,31 @@ class AboutScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final cms = Provider.of<CmsProvider>(context);
     final story = cms.aboutStory;
-    final stats = cms.aboutStats;
-    final partners = cms.aboutPartners;
+    // Only figures the CMS actually sent are shown. The model fills absent
+    // fields with placeholders, and a placeholder is not a statistic.
+    final stats = cms.aboutStats
+        .where((stat) => stat.stat.trim().isNotEmpty && stat.label.trim().isNotEmpty)
+        .toList();
+    // The partners section is the same story: it arrives with a built-in
+    // "4.9/5 · Trusted by 1k+ customers", which is a claim rather than data,
+    // so the bar is only drawn when the CMS supplied its own copy.
+    final partnersSection = cms.getSectionContent('about', 'partners');
+    final trustText = _providedText(partnersSection, 'trustText');
+    final rating = _providedText(partnersSection, 'rating');
+    final showTrustBar = trustText.isNotEmpty;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      appBar: AppBar(
-        backgroundColor: Colors.white,
-        elevation: 0,
-        centerTitle: true,
-        title: Text('Our Story', style: AppTypography.headingMedium),
-        leading: IconButton(
-          icon: const Icon(Icons.arrow_back_ios_new_rounded, size: 18, color: AppColors.textPrimary),
-          onPressed: () => Navigator.pop(context),
-        ),
+      backgroundColor: AppColors.linen,
+      appBar: const AlminaAppBar(
+        showLogo: false,
+        showBackButton: true,
+        showWishlistBadge: false,
+        showCartBadge: false,
+        titleText: 'Our Story',
       ),
       body: RefreshIndicator(
-        color: AppColors.accentGold,
-        backgroundColor: Colors.white,
+        color: AppColors.terracotta,
+        backgroundColor: AppColors.linen,
         onRefresh: () => cms.loadCmsData(),
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -57,55 +68,67 @@ class AboutScreen extends StatelessWidget {
 
               LuxuryBadge(label: '${story.badgeLabel} · ${story.badgeText}'),
               const SizedBox(height: 14),
-              Text(story.title, style: AppTypography.displayLarge.copyWith(fontSize: 26)),
-              const SizedBox(height: 16),
+              Text(story.title, style: AppTypography.displaySmall),
+              const SizedBox(height: AppSpacing.sm),
               Text(
                 story.content,
-                style: AppTypography.bodyMedium.copyWith(height: 1.6, fontSize: 14),
+                style: AppTypography.bodyMedium.copyWith(height: 1.6),
               ),
-              const SizedBox(height: 28),
+              const SizedBox(height: AppSpacing.lg),
 
-              // Trust Partner Bar from CMS
-              Container(
-                padding: const EdgeInsets.all(16),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(16),
-                  border: Border.all(color: AppColors.borderLight),
+              // Trust Partner Bar from CMS, only when the CMS provided the copy.
+              if (showTrustBar) ...[
+                Container(
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(16),
+                    border: Border.all(color: AppColors.borderLight),
+                  ),
+                  child: Row(
+                    children: [
+                      if (rating.isNotEmpty) ...[
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 10,
+                            vertical: 6,
+                          ),
+                          decoration: BoxDecoration(
+                            color: AppColors.ink,
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Text(
+                            rating,
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold,
+                              fontSize: 13,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                      ],
+                      Expanded(
+                        child: Text(
+                          trustText,
+                          style: AppTypography.headingSmall.copyWith(
+                            fontSize: 14,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-                child: Row(
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                      decoration: BoxDecoration(
-                        color: AppColors.accentGold,
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      child: Text(
-                        partners.rating,
-                        style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13),
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(partners.trustText, style: AppTypography.headingSmall.copyWith(fontSize: 14)),
-                          const Text('Overwhelmingly 5-star verified customer satisfaction', style: TextStyle(fontSize: 11, color: AppColors.textMuted)),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
 
-              const SizedBox(height: 28),
+                const SizedBox(height: AppSpacing.lg),
+                const StitchDivider(),
+                const SizedBox(height: AppSpacing.lg),
+              ],
 
               // Dynamic Trust Stats Cards from CMS
               if (stats.isNotEmpty) ...[
-                Text('By the Numbers', style: AppTypography.headingLarge),
-                const SizedBox(height: 16),
+                Text('By the Numbers', style: AppTypography.titleLarge),
+                const SizedBox(height: AppSpacing.md),
                 GridView.builder(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
@@ -151,28 +174,30 @@ class AboutScreen extends StatelessWidget {
                     );
                   },
                 ),
-                const SizedBox(height: 28),
+                const SizedBox(height: AppSpacing.lg),
               ],
+              const StitchDivider(),
+              const SizedBox(height: AppSpacing.lg),
 
               // Pillars
-              Text('Our Core Values', style: AppTypography.headingLarge),
-              const SizedBox(height: 16),
+              Text('Our Core Values', style: AppTypography.titleLarge),
+              const SizedBox(height: AppSpacing.md),
 
               _pillarCard(
-                title: 'Artisan Quality Oils',
-                description: 'We prioritize high oil concentrations (Extrait de Parfum) to ensure an enduring sillage and rich olfactory progression.',
-                icon: Icons.spa_outlined,
+                title: 'Considered Fabrics',
+                description: 'We source long-wearing natural fibres and refined blends so every piece keeps its shape, hand and colour season after season.',
+                icon: Icons.texture_rounded,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.sm),
               _pillarCard(
-                title: 'Thoughtful Composition',
-                description: 'Each formulation undergoes meticulous balancing over months, harmonizing bright top accords with velvety heart florals.',
+                title: 'Timeless Design',
+                description: 'Each silhouette is refined over many seasons, balancing relaxed everyday shapes with a sharp, modern line.',
                 icon: Icons.auto_awesome_outlined,
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: AppSpacing.sm),
               _pillarCard(
-                title: 'Bespoke Experience',
-                description: 'From tactile minimalist packaging to customer-first service, every detail is engineered to offer pure distinction.',
+                title: 'Responsible Craft',
+                description: 'From minimal recyclable packaging to fair, audited suppliers, every detail is chosen to be worn for years, not seasons.',
                 icon: Icons.diamond_outlined,
               ),
 
@@ -184,12 +209,24 @@ class AboutScreen extends StatelessWidget {
     );
   }
 
+  /// The value for [key], but only when the CMS actually sent a non-empty one.
+  ///
+  /// Everything else on these pages comes from models that substitute their own
+  /// placeholders for missing fields, so a value is only real if it is present
+  /// in the raw section payload.
+  static String _providedText(Map<String, dynamic>? section, String key) {
+    final value = section?[key];
+    if (value is! String) return '';
+    final trimmed = value.trim();
+    return trimmed;
+  }
+
   Widget _pillarCard({required String title, required String description, required IconData icon}) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surface,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.borderLight),
       ),
       child: Row(
@@ -198,10 +235,10 @@ class AboutScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(12),
+              color: AppColors.surfaceMuted,
+              borderRadius: BorderRadius.circular(AppRadius.md),
             ),
-            child: Icon(icon, size: 22, color: AppColors.accentGold),
+            child: Icon(icon, size: 22, color: AppColors.accentGoldDark),
           ),
           const SizedBox(width: 14),
           Expanded(

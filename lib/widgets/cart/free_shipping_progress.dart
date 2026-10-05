@@ -53,14 +53,21 @@ class FreeShippingProgress extends StatelessWidget {
             ],
           ),
           const SizedBox(height: 10),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(6),
-            child: LinearProgressIndicator(
-              value: progress,
-              minHeight: 6,
-              backgroundColor: Colors.black.withValues(alpha: 0.08),
-              valueColor: AlwaysStoppedAnimation<Color>(
-                qualifies ? AppColors.success : AppColors.accentGold,
+
+          // Animates up from empty on first paint, then glides to each new value.
+          TweenAnimationBuilder<double>(
+            tween: Tween<double>(begin: 0, end: progress),
+            duration: const Duration(milliseconds: 700),
+            curve: Curves.easeOutCubic,
+            builder: (context, value, _) => ClipRRect(
+              borderRadius: BorderRadius.circular(6),
+              child: LinearProgressIndicator(
+                value: value,
+                minHeight: 6,
+                backgroundColor: AppColors.surfaceSunken,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  qualifies ? AppColors.success : AppColors.terracotta,
+                ),
               ),
             ),
           ),

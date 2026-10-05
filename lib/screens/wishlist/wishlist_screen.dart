@@ -1,197 +1,293 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_motion.dart';
+import '../../core/constants/app_radius.dart';
+import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
+import '../../models/product_model.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../providers/cart_provider.dart';
+import '../../providers/product_provider.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
-import '../../widgets/common/zeescents_app_bar.dart';
+import '../../widgets/common/almino_app_bar.dart';
+import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/trending_carousel.dart';
+import '../../widgets/common/nav_bar_clearance.dart';
+import '../../widgets/common/offline_banner.dart';
+import '../../widgets/common/staggered_cell.dart';
 import '../../widgets/navigation/app_drawer.dart';
 import '../shop/product_detail_screen.dart';
 
-class WishlistScreen extends StatefulWidget {
+class WishlistScreen extends StatelessWidget {
   final VoidCallback onNavigateToShop;
   final Function(int)? onNavigateTab;
   final bool isActive;
+
+  /// Lets the host observe this screen's drawer so it can layer its floating
+  /// nav bar behind it. Only the visible tab should pass a key.
+  final GlobalKey<ScaffoldState>? scaffoldKey;
 
   const WishlistScreen({
     super.key,
     required this.onNavigateToShop,
     this.onNavigateTab,
     this.isActive = true,
+    this.scaffoldKey,
   });
-
-  @override
-  State<WishlistScreen> createState() => _WishlistScreenState();
-}
-
-class _WishlistScreenState extends State<WishlistScreen> {
-  bool _isScreenEntering = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _triggerScreenShimmer();
-  }
-
-  @override
-  void didUpdateWidget(covariant WishlistScreen oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    if (widget.isActive && !oldWidget.isActive) {
-      _triggerScreenShimmer();
-    }
-  }
-
-  void _triggerScreenShimmer() {
-    if (mounted) {
-      setState(() => _isScreenEntering = true);
-      Future.delayed(const Duration(milliseconds: 500), () {
-        if (mounted) {
-          setState(() => _isScreenEntering = false);
-        }
-      });
-    }
-  }
 
   @override
   Widget build(BuildContext context) {
     final wishlist = Provider.of<WishlistProvider>(context);
     final cart = Provider.of<CartProvider>(context, listen: false);
+    final products = Provider.of<ProductProvider>(context);
     final items = wishlist.wishlistItems;
+    final isLoading = wishlist.isLoading && items.isEmpty;
+    // The collection load is app-wide, so its failure is the app's only
+    // record of being unable to reach the backend.
+    final isOffline = products.errorMessage != null && !products.isLoading;
 
     return Scaffold(
-      backgroundColor: Colors.white,
-      drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
-      appBar: ZeeScentsAppBar(
+      key: scaffoldKey,
+      // Linen, like the shop and home tabs, so the grid does not sit on a
+      // brighter sheet than the rest of the app.
+      backgroundColor: AppColors.linen,
+      drawer: AppDrawer(onNavigateTab: onNavigateTab),
+      appBar: AlminaAppBar(
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: widget.onNavigateTab,
+        onNavigateTab: onNavigateTab,
       ),
-      body: RefreshIndicator(
-        color: AppColors.accentGold,
-        backgroundColor: Colors.white,
-        onRefresh: () => wishlist.fetchWishlist(),
-        child: (_isScreenEntering || (wishlist.isLoading && items.isEmpty))
-            ? GridView.builder(
-                padding: const EdgeInsets.all(16),
-                itemCount: 4,
-                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                  crossAxisCount: 2,
-                  childAspectRatio: 0.58,
-                  crossAxisSpacing: 14,
-                  mainAxisSpacing: 14,
-                ),
-                itemBuilder: (context, index) => const ProductCardSkeleton(),
-              )
-            : items.isEmpty
-                ? CustomScrollView(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    slivers: [
-                      SliverFillRemaining(
-                        hasScrollBody: false,
-                        child: Center(
-                          child: Padding(
-                            padding: const EdgeInsets.all(24.0),
-                            child: Column(
-                              mainAxisAlignment: MainAxisAlignment.center,
-                              children: [
-                                Container(
-                                  height: 80,
-                                  width: 80,
-                                  decoration: const BoxDecoration(
-                                    color: AppColors.surface,
-                                    shape: BoxShape.circle,
-                                  ),
-                                  child: const Icon(Icons.favorite_border_rounded, size: 36, color: AppColors.textMuted),
-                                ),
-                                const SizedBox(height: 20),
-                                Text('Nothing saved here yet', style: AppTypography.headingMedium),
-                                const SizedBox(height: 8),
-                                Text(
-                                  'Tap the heart icon on any fragrance to curate your personal wish collection.',
-                                  style: AppTypography.bodyMedium,
-                                  textAlign: TextAlign.center,
-                                ),
-                                const SizedBox(height: 24),
-                                ElevatedButton(
-                                  onPressed: widget.onNavigateToShop,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: AppColors.primary,
-                                    foregroundColor: Colors.white,
-                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
-                                  ),
-                                  child: const Text('Browse Fragrances'),
-                                ),
-                              ],
-                            ),
-                          ),
+      body: Column(
+        children: [
+          OfflineBanner(
+            visible: isOffline,
+            isRetrying: products.isLoading,
+            onRetry: products.loadProducts,
+          ),
+          Expanded(
+            child: RefreshIndicator(
+              color: AppColors.terracotta,
+              backgroundColor: AppColors.linen,
+              onRefresh: () => wishlist.fetchWishlist(),
+              child: isLoading
+                  ? CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        _buildGrid(
+                          context,
+                          childCount: 4,
+                          itemBuilder: (context, index) =>
+                              const ProductCardSkeleton(),
                         ),
-                      ),
-                    ],
-                  )
-                : GridView.builder(
-                    physics: const AlwaysScrollableScrollPhysics(),
-                    padding: const EdgeInsets.all(16),
-                    itemCount: items.length,
-                    gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                      crossAxisCount: 2,
-                      childAspectRatio: 0.58,
-                      crossAxisSpacing: 14,
-                      mainAxisSpacing: 14,
-                    ),
-                    itemBuilder: (context, index) {
-                      final product = items[index];
-                      return Column(
-                        children: [
-                          Expanded(
-                            child: ProductCard(
-                              product: product,
-                              onTap: () {
-                                Navigator.push(
+                      ],
+                    )
+                  : items.isEmpty
+                      ? _buildEmptyState(context)
+                      : CustomScrollView(
+                          physics: const AlwaysScrollableScrollPhysics(),
+                          slivers: [
+                            SliverToBoxAdapter(
+                              child: _buildHeader(context, items.length),
+                            ),
+                            _buildGrid(
+                              context,
+                              childCount: items.length,
+                              itemBuilder: (context, index) {
+                                final product = items[index];
+                                return _buildCell(
                                   context,
-                                  MaterialPageRoute(
-                                    builder: (_) => ProductDetailScreen(product: product),
-                                  ),
+                                  product,
+                                  wishlist,
+                                  cart,
                                 );
                               },
                             ),
-                          ),
-                          const SizedBox(height: 8),
-                          // Move to Bag CTA
-                          SizedBox(
-                            width: double.infinity,
-                            height: 38,
-                            child: ElevatedButton(
-                              onPressed: product.isSoldOut
-                                  ? null
-                                  : () async {
-                                      final moved = await wishlist.moveToBag(product, cart);
-                                      if (context.mounted && moved) {
-                                        ScaffoldMessenger.of(context).showSnackBar(
-                                          SnackBar(
-                                            content: Text('${product.title} moved to bag!'),
-                                            backgroundColor: AppColors.primary,
-                                          ),
-                                        );
-                                      }
-                                    },
-                              style: ElevatedButton.styleFrom(
-                                backgroundColor: AppColors.primary,
-                                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                              ),
-                              child: Text(
-                                product.isSoldOut ? 'Sold out' : 'Move to bag',
-                                style: AppTypography.badge.copyWith(color: Colors.white),
-                              ),
-                            ),
-                          ),
-                        ],
-                      );
-                    },
-                  ),
+                          ],
+                        ),
+            ),
+          ),
+        ],
       ),
+    );
+  }
+
+  /// Title and count above the saved grid.
+  Widget _buildHeader(BuildContext context, int count) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.lg,
+        AppSpacing.md,
+        0,
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.end,
+        children: [
+          Expanded(
+            child: Text(
+              'Wishlist',
+              style: AppTypography.titleLarge,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+            ),
+          ),
+          const SizedBox(width: AppSpacing.xs),
+          Text(
+            count == 1 ? '1 item' : '$count items',
+            style: AppTypography.caption.copyWith(
+              color: AppColors.textSecondary,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Grid
+  // ---------------------------------------------------------------------------
+
+  Widget _buildGrid(
+    BuildContext context, {
+    required int childCount,
+    required Widget Function(BuildContext, int) itemBuilder,
+  }) {
+    // Derived from the real card height so the 3:4 image keeps its ratio at
+    // any width and text size.
+    final ratio = ProductCardMetrics.aspectRatio(
+      cellWidth: ProductCardMetrics.columnWidth(context),
+      textScale: AppTextScale.factorOf(context),
+      extraHeight: ProductCardMetrics.ctaHeight,
+    );
+
+    return SliverPadding(
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md,
+        AppSpacing.md + NavBarClearance.of(context),
+      ),
+      // 0.52 leaves room for a true 3:4 image plus the "Move to bag" row.
+      sliver: SliverGrid.builder(
+        gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
+          // 0.52 leaves room for a true 3:4 image plus the "Move to bag" row.
+          crossAxisCount: 2,
+          childAspectRatio: ratio,
+          crossAxisSpacing: 14,
+          mainAxisSpacing: 18,
+        ),
+        itemCount: childCount,
+        itemBuilder: (context, index) => StaggeredCell(
+          index: index,
+          child: itemBuilder(context, index),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildCell(
+    BuildContext context,
+    ProductModel product,
+    WishlistProvider wishlist,
+    CartProvider cart,
+  ) {
+    return Column(
+      children: [
+        Expanded(
+          child: ProductCard(
+            product: product,
+            heroTag: productHeroTag(product),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProductDetailScreen(product: product),
+                ),
+              );
+            },
+          ),
+        ),
+        const SizedBox(height: AppSpacing.xs),
+        SizedBox(
+          height: 36,
+          width: double.infinity,
+          child: OutlinedButton(
+            onPressed: product.isSoldOut
+                ? null
+                : () async {
+                    final moved = await wishlist.moveToBag(product, cart);
+                    if (context.mounted && moved) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text('${product.title} moved to bag'),
+                          action: SnackBarAction(
+                            label: 'VIEW BAG',
+                            textColor: AppColors.terracotta,
+                            onPressed: () => onNavigateTab?.call(3),
+                          ),
+                        ),
+                      );
+                    }
+                  },
+            style: OutlinedButton.styleFrom(
+              padding: EdgeInsets.zero,
+              side: BorderSide(
+                color: product.isSoldOut
+                    ? AppColors.borderLight
+                    : AppColors.borderStrong,
+              ),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(AppRadius.pill),
+              ),
+              textStyle: AppTypography.buttonSmall.copyWith(fontSize: 12),
+            ),
+            child: Text(
+              product.isSoldOut ? 'Sold out' : 'Move to bag',
+              style: AppTypography.buttonSmall.copyWith(
+                fontSize: 12,
+                color: product.isSoldOut
+                    ? AppColors.textDisabled
+                    : AppColors.textPrimary,
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Empty state
+  // ---------------------------------------------------------------------------
+
+  Widget _buildEmptyState(BuildContext context) {
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      slivers: [
+        SliverFillRemaining(
+          hasScrollBody: false,
+          child: AtelierEmptyState(
+            title: 'Your wishlist is empty',
+            message: 'Tap the heart on any piece to save it here for later.',
+            actionLabel: 'Browse the collection',
+            onAction: onNavigateToShop,
+          ),
+        ),
+        SliverToBoxAdapter(
+          child: TrendingCarousel(
+            onOpen: (product) {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ProductDetailScreen(product: product),
+                ),
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }

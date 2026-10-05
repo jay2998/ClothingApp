@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_typography.dart';
+import '../common/app_logo.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../providers/wishlist_provider.dart';
@@ -12,6 +14,9 @@ import '../../screens/info/contact_screen.dart';
 import '../../screens/orders/orders_screen.dart';
 
 /// Luxury Brand Navigation Drawer
+import '../common/nav_bar_clearance.dart';
+import '../../core/constants/app_radius.dart';
+
 class AppDrawer extends StatelessWidget {
   final Function(int)? onNavigateTab;
 
@@ -26,38 +31,38 @@ class AppDrawer extends StatelessWidget {
     final categories = productProvider.categories;
 
     return Drawer(
-      backgroundColor: Colors.white,
+      backgroundColor: AppColors.linen,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.only(
-          topRight: Radius.circular(24),
-          bottomRight: Radius.circular(24),
+          topRight: Radius.circular(AppRadius.card),
+          bottomRight: Radius.circular(AppRadius.card),
         ),
       ),
       child: SafeArea(
         child: Column(
           children: [
-            // Drawer Luxury Header
+            // Drawer header — a paper card, inset from the linen page
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
-              decoration: const BoxDecoration(
-                border: Border(
-                  bottom: BorderSide(color: AppColors.border, width: 0.8),
-                ),
+              margin: const EdgeInsets.fromLTRB(12, 12, 12, 4),
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+              decoration: BoxDecoration(
+                color: AppColors.paper,
+                borderRadius: AppRadius.cardRadius,
+                border: Border.all(color: AppColors.lineSoft),
               ),
               child: Row(
                 children: [
-                  Text(
-                    'VELOUR',
-                    style: AppTypography.displayLarge.copyWith(
-                      letterSpacing: 3,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
-                      color: AppColors.primary,
-                    ),
+                  const Expanded(
+                    child: AppLogo(width: 118, showTagline: false),
                   ),
                   const Spacer(),
                   IconButton(
-                    icon: const Icon(Icons.close_rounded, size: 22, color: AppColors.textPrimary),
+                    tooltip: 'Close menu',
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      size: 22,
+                      color: AppColors.textPrimary,
+                    ),
                     onPressed: () => Navigator.pop(context),
                   ),
                 ],
@@ -67,7 +72,12 @@ class AppDrawer extends StatelessWidget {
             // Scrollable Content
             Expanded(
               child: ListView(
-                padding: const EdgeInsets.symmetric(vertical: 12),
+                padding: EdgeInsets.only(
+                  top: 12,
+                  // The floating nav bar is painted above the drawer, so the
+                  // drawer scrolls its last row clear of it.
+                  bottom: 12 + NavBarClearance.of(context),
+                ),
                 children: [
                   // Main Navigation Items
                   _drawerTile(
@@ -91,7 +101,9 @@ class AppDrawer extends StatelessWidget {
                   _drawerTile(
                     icon: Icons.favorite_border_rounded,
                     title: 'Wishlist',
-                    badge: wishlist.itemCount > 0 ? '${wishlist.itemCount}' : null,
+                    badge: wishlist.itemCount > 0
+                        ? '${wishlist.itemCount}'
+                        : null,
                     onTap: () {
                       Navigator.pop(context);
                       onNavigateTab?.call(2);
@@ -113,13 +125,14 @@ class AppDrawer extends StatelessWidget {
                     child: Divider(color: AppColors.border, height: 1),
                   ),
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 8,
+                    ),
                     child: Text(
                       'DEPARTMENTS',
-                      style: AppTypography.badge.copyWith(
-                        color: AppColors.accentGold,
-                        letterSpacing: 2,
-                        fontSize: 10,
+                      style: AppTypography.overline.copyWith(
+                        color: AppColors.accentGoldDark,
                       ),
                     ),
                   ),
@@ -153,24 +166,31 @@ class AppDrawer extends StatelessWidget {
 
                   if (categories.isNotEmpty) ...[
                     const Padding(
-                      padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                      padding: EdgeInsets.symmetric(
+                        horizontal: 20,
+                        vertical: 8,
+                      ),
                       child: Divider(color: AppColors.border, height: 1),
                     ),
                     Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 8,
+                      ),
                       child: Text(
                         'CATEGORIES',
-                        style: AppTypography.badge.copyWith(
-                          color: AppColors.accentGold,
-                          letterSpacing: 2,
-                          fontSize: 10,
+                        style: AppTypography.overline.copyWith(
+                          color: AppColors.accentGoldDark,
                         ),
                       ),
                     ),
                     ...categories.map((category) {
                       return ListTile(
                         dense: true,
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 0),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 24,
+                          vertical: 0,
+                        ),
                         title: Text(
                           category.name,
                           style: AppTypography.bodyMedium.copyWith(
@@ -200,13 +220,14 @@ class AppDrawer extends StatelessWidget {
 
                   // Brand & Information
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 24,
+                      vertical: 8,
+                    ),
                     child: Text(
                       'THE BRAND',
-                      style: AppTypography.badge.copyWith(
-                        color: AppColors.accentGold,
-                        letterSpacing: 2,
-                        fontSize: 10,
+                      style: AppTypography.overline.copyWith(
+                        color: AppColors.accentGoldDark,
                       ),
                     ),
                   ),
@@ -218,19 +239,23 @@ class AppDrawer extends StatelessWidget {
                       if (auth.isAuthenticated) {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const OrdersScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const OrdersScreen(),
+                          ),
                         );
                       } else {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(builder: (_) => const LoginScreen()),
+                          MaterialPageRoute(
+                            builder: (_) => const LoginScreen(),
+                          ),
                         );
                       }
                     },
                   ),
                   _drawerTile(
                     icon: Icons.info_outline_rounded,
-                    title: 'About Velour',
+                    title: 'About Almina Clothing',
                     onTap: () {
                       Navigator.pop(context);
                       Navigator.push(
@@ -246,7 +271,9 @@ class AppDrawer extends StatelessWidget {
                       Navigator.pop(context);
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const ContactScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const ContactScreen(),
+                        ),
                       );
                     },
                   ),
@@ -273,7 +300,10 @@ class AppDrawer extends StatelessWidget {
                             auth.user?.fullName.isNotEmpty == true
                                 ? auth.user!.fullName[0].toUpperCase()
                                 : 'U',
-                            style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w600),
+                            style: const TextStyle(
+                              color: Colors.white,
+                              fontWeight: FontWeight.w600,
+                            ),
                           ),
                         ),
                         const SizedBox(width: 12),
@@ -284,7 +314,9 @@ class AppDrawer extends StatelessWidget {
                             children: [
                               Text(
                                 auth.user?.fullName ?? 'Customer',
-                                style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w700),
+                                style: AppTypography.bodySmall.copyWith(
+                                  fontWeight: FontWeight.w700,
+                                ),
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
@@ -299,7 +331,12 @@ class AppDrawer extends StatelessWidget {
                           ),
                         ),
                         IconButton(
-                          icon: const Icon(Icons.logout_rounded, size: 20, color: AppColors.error),
+                          tooltip: 'Sign out',
+                          icon: const Icon(
+                            Icons.logout_rounded,
+                            size: 20,
+                            color: AppColors.error,
+                          ),
                           onPressed: () {
                             Navigator.pop(context);
                             auth.logout();
@@ -314,16 +351,23 @@ class AppDrawer extends StatelessWidget {
                           Navigator.pop(context);
                           Navigator.push(
                             context,
-                            MaterialPageRoute(builder: (_) => const LoginScreen()),
+                            MaterialPageRoute(
+                              builder: (_) => const LoginScreen(),
+                            ),
                           );
                         },
                         style: ElevatedButton.styleFrom(
                           backgroundColor: AppColors.primary,
                           foregroundColor: Colors.white,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
                           padding: const EdgeInsets.symmetric(vertical: 12),
                         ),
-                        child: const Text('Sign In / Register', style: TextStyle(fontWeight: FontWeight.w600)),
+                        child: const Text(
+                          'Sign In / Register',
+                          style: TextStyle(fontWeight: FontWeight.w600),
+                        ),
                       ),
                     ),
             ),
@@ -352,7 +396,7 @@ class AppDrawer extends StatelessWidget {
           ? Container(
               padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
               decoration: BoxDecoration(
-                color: AppColors.accentGold,
+                color: AppColors.terracotta,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Text(

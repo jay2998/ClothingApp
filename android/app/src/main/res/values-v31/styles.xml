@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Android 12+ launch theme.
+         Pins the splash to the same ink as the Flutter splash and suppresses
+         the animated icon, so the launcher icon is not shown before the first
+         Flutter frame. -->
+    <style name="LaunchTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowSplashScreenBackground">@color/launch_background</item>
+        <item name="android:windowSplashScreenAnimatedIcon">@drawable/ic_splash_invisible</item>
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
+
+    <!-- Holds the ink behind the Flutter UI while it initializes. -->
+    <style name="NormalTheme" parent="@android:style/Theme.Black.NoTitleBar">
+        <item name="android:windowBackground">@color/launch_background</item>
+    </style>
+</resources>

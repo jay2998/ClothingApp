@@ -11,7 +11,7 @@ class RatingStars extends StatelessWidget {
     super.key,
     required this.rating,
     this.size = 14,
-    this.color = AppColors.accentGold,
+    this.color = AppColors.warning,
     this.onRatingChanged,
   });
 
