@@ -18,10 +18,21 @@ migrate_working_dir/
 *.iws
 .idea/
 
-# The .vscode folder contains launch configuration and tasks you configure in
-# VS Code which you may wish to be included in version control, so this line
-# is commented out by default.
-#.vscode/
+# Editor / agent local state
+.vscode/
+.kilo/
+
+# Local machine configuration and secrets
+local.properties
+.env
+.env.*
+*.jks
+*.keystore
+*.p12
+key.properties
+**/android/key.properties
+**/google-services.json
+**/GoogleService-Info.plist
 
 # Flutter/Dart/Pub related
 **/doc/api/
@@ -46,3 +57,8 @@ app.*.map.json
 
 # Widget Preview related
 .widget_preview/
+
+# Generated screenshots and screen-capture artifacts
+.screenshots/
+screenshots_*/
+almina_screenshots.zip
