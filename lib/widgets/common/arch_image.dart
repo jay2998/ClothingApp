@@ -11,6 +11,7 @@ class ArchImage extends StatelessWidget {
   final double? width;
   final double? height;
   final BoxFit fit;
+  final Alignment alignment;
   final BorderRadius borderRadius;
   final IconData? errorIcon;
   final String? semanticLabel;
@@ -21,6 +22,7 @@ class ArchImage extends StatelessWidget {
     this.width,
     this.height,
     this.fit = BoxFit.cover,
+    this.alignment = Alignment.topCenter,
     this.borderRadius = AppRadius.arch,
     this.errorIcon = Icons.checkroom_outlined,
     this.semanticLabel,
@@ -51,6 +53,7 @@ class ArchImage extends StatelessWidget {
           child: CachedNetworkImage(
             imageUrl: imageUrl,
             fit: fit,
+            alignment: alignment,
             placeholder: (context, url) =>
                 const ShimmerLoading(child: _FillBox()),
             errorWidget: (context, url, error) => errorFallback(),

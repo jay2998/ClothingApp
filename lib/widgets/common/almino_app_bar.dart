@@ -91,6 +91,7 @@ class AlminaAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
+      shape: _curvedBottomShape,
       leading: leadingWidget,
       title: buildTitle(showLogo: showLogo, titleText: titleText),
       actions: buildActions(
@@ -115,7 +116,7 @@ class AlminaSliverAppBar extends StatelessWidget {
   final bool showCartBadge;
   final Function(int)? onNavigateTab;
   final List<Widget>? extraActions;
-  final bool pinned;
+   final bool pinned;
   final bool floating;
   final bool showDivider;
 
@@ -129,7 +130,7 @@ class AlminaSliverAppBar extends StatelessWidget {
     this.onNavigateTab,
     this.extraActions,
     this.pinned = true,
-    this.floating = true,
+    this.floating = false,
     this.showDivider = true,
   });
 
@@ -146,6 +147,7 @@ class AlminaSliverAppBar extends StatelessWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
+      shape: _curvedBottomShape,
       leading: showDrawerButton
           ? Builder(
               builder: (ctx) => Padding(
@@ -248,6 +250,57 @@ PreferredSize _divider() {
       height: 1,
     ),
   );
+}
+
+/// A gentle continuous curve cut into the bottom edge of the top app bar,
+/// giving the navbar a soft, pill-like silhouette without rounding its top
+/// corners (it sits flush against the system status bar).
+final ShapeBorder _curvedBottomShape = const _CurvedBottomAppBar();
+
+class _CurvedBottomAppBar extends ShapeBorder {
+  const _CurvedBottomAppBar();
+
+  @override
+  EdgeInsetsGeometry get dimensions =>
+      const EdgeInsets.only(bottom: _curveDepth);
+
+  @override
+  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
+      _curvedPath(rect);
+
+  @override
+  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
+      _curvedPath(rect);
+
+  @override
+  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
+
+  @override
+  ShapeBorder scale(double t) => this;
+}
+
+/// Depth of the bottom curve, in device pixels.
+const double _curveDepth = 18.0;
+
+Path _curvedPath(Rect rect) {
+  final top = rect.top;
+  final bottom = rect.bottom;
+  final left = rect.left;
+  final right = rect.right;
+
+  return Path()
+    ..moveTo(left, top)
+    ..lineTo(left, bottom - _curveDepth)
+    ..cubicTo(
+      left,
+      bottom,
+      right,
+      bottom,
+      right,
+      bottom - _curveDepth,
+    )
+    ..lineTo(right, top)
+    ..close();
 }
 
 /// Soft circular icon button used for the menu, back and action slots.
