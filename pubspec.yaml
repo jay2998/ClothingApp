@@ -43,7 +43,12 @@ dependencies:
   uuid: ^4.5.1
   url_launcher: ^6.3.0
   webview_flutter: ^4.14.1
-
+  # Phosphor icons, regular and fill weights. `phosphor_flutter` is the
+  # upstream package of this icon set, but it extends `IconData`, which Flutter
+  # 3.43+ marks final, so it no longer compiles (see
+  # github.com/phosphor-icons/flutter#61). This is the drop-in replacement: the
+  # same `PhosphorIconsRegular.xxx` / `PhosphorIconsFill.xxx` classes.
+  phosphoricons_flutter: ^1.0.0
 dev_dependencies:
   flutter_test:
     sdk: flutter
