@@ -2,11 +2,12 @@ import 'dart:ui';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:google_fonts/google_fonts.dart';
 import 'package:phosphoricons_flutter/phosphoricons_flutter.dart';
 import 'package:provider/provider.dart';
 
 import '../core/constants/app_motion.dart';
+import '../core/theme/app_colors.dart';
+import '../core/theme/app_text_styles.dart';
 import '../providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
 import '../widgets/common/nav_bar_clearance.dart';
@@ -32,20 +33,14 @@ class _NavTab {
 /// Size of a nav icon.
 const double _iconSize = 24;
 
-/// Cream the active icon and label wear on the dark pill.
-const Color _navCream = Color(0xFFF7F1E6);
-
-/// Brown the idle icons wear on the translucent cream bar.
-const Color _navInactive = Color(0xFF6F675E);
+/// Square the bag's icon is laid out in, so its count badge can sit on the
+/// icon's top-right corner without the circle touching the 24px glyph. The
+/// slot is exactly as tall as the item, so the icon still lines up with the
+/// tighter slots the other tabs use.
+const double _iconSlot = 48;
 
 /// Diameter of the bag's count badge circle.
 const double _badgeSize = 16;
-
-/// Font size of the count inside the badge.
-const double _badgeTextSize = 10;
-
-/// Count shown in the bag badge during the design pass.
-const int _demoCartCount = 2;
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -79,8 +74,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     _NavTab(
       3,
       'Bag',
-      PhosphorIconsRegular.shoppingBag,
-      PhosphorIconsFill.shoppingBag,
+      PhosphorIconsRegular.handbag,
+      PhosphorIconsFill.handbag,
     ),
     _NavTab(
       4,
@@ -267,7 +262,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             child: Container(
               height: NavBarClearance.barHeight,
               decoration: BoxDecoration(
-                color: const Color(0xCCF7F1E6),
+                color: AppColors.navGlass,
                 borderRadius: BorderRadius.circular(_barRadius),
                 border: Border.all(
                   color: Colors.white.withValues(alpha: 0.4),
@@ -293,6 +288,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 child: Stack(
                   key: _barKey,
                   alignment: Alignment.center,
+                  // The bag badge hangs a few pixels above its slot; without
+                  // this it would be clipped by the bar's own bounds.
+                  clipBehavior: Clip.none,
                   children: [
                     // The active pill, gliding between tabs. The first frame
                     // places it rather than sliding it in from the bar's edge,
@@ -307,7 +305,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         height: _activeBox.height,
                         child: Container(
                           decoration: BoxDecoration(
-                            color: const Color(0xFF14201A),
+                            color: AppColors.navPill,
                             borderRadius: BorderRadius.circular(
                               _activeBox.height / 2,
                             ),
@@ -322,6 +320,12 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                           _buildNavItem(
                             tab: tab,
                             isActive: tab.index == _currentIndex,
+                            // One shared cart drives the bag badge; the other
+                            // tabs take none.
+                            badgeCount: switch (tab.index) {
+                              3 => cart.itemCount,
+                              _ => 0,
+                            },
                           ),
                       ],
                     ),
@@ -340,6 +344,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget _buildNavItem({
     required _NavTab tab,
     required bool isActive,
+    required int badgeCount,
   }) {
     return Semantics(
       button: true,
@@ -363,6 +368,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                 _NavIcon(
                   isActive: isActive,
                   tab: tab,
+                  badgeCount: badgeCount,
                 ),
                 // Only the active tab carries its label; the pill behind it
                 // supplies the background.
@@ -372,12 +378,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     tab.label,
                     maxLines: 1,
                     softWrap: false,
-                    style: GoogleFonts.cormorantGaramond(
-                      fontSize: 16,
-                      fontWeight: FontWeight.w600,
-                      letterSpacing: 0.4,
-                      color: _navCream,
-                    ),
+                    style: AppTextStyles.navLabel,
                   ),
                 ],
               ],
@@ -398,7 +399,14 @@ class _NavIcon extends StatefulWidget {
   final bool isActive;
   final _NavTab tab;
 
-  const _NavIcon({required this.isActive, required this.tab});
+  /// The shared cart quantity, carried by the bag tab. Zero means no badge.
+  final int badgeCount;
+
+  const _NavIcon({
+    required this.isActive,
+    required this.tab,
+    required this.badgeCount,
+  });
 
   @override
   State<_NavIcon> createState() => _NavIconState();
@@ -446,35 +454,46 @@ class _NavIconState extends State<_NavIcon>
       size: _iconSize,
       // The active icon sits on the dark pill, so it takes the cream; the idle
       // icons sit on the translucent cream bar and use the deeper brown.
-      color: widget.isActive ? _navCream : _navInactive,
+      color: widget.isActive ? AppColors.navCream : AppColors.navInactive,
     );
+    final popping = ScaleTransition(scale: _pop, child: icon);
+
+    // Only the bag carries a count. It lays its icon out in a square slot wide
+    // enough for the badge to sit on the icon's top-right corner, fully
+    // outside the glyph, while the label keeps the pill from widening. The
+    // other tabs keep a tight slot so their labels stay compact.
+    if (widget.tab.index != 3) {
+      return Semantics(label: widget.tab.label, child: popping);
+    }
 
     return Semantics(
       label: widget.tab.label,
-      child: widget.tab.index == 3
-          ? Stack(
-              clipBehavior: Clip.none,
-              children: [
-                ScaleTransition(scale: _pop, child: icon),
-                // Elastic scale-in badge on the bag icon's top-right corner.
-                const _NavBadge(count: 2),
-              ],
-            )
-          : ScaleTransition(scale: _pop, child: icon),
+      child: SizedBox.square(
+        dimension: _iconSlot,
+        child: Stack(
+          clipBehavior: Clip.none,
+          alignment: Alignment.center,
+          children: [
+            popping,
+            // The badge is the shared cart, not a fixed demo number, and an
+            // empty bag shows no badge at all.
+            if (widget.badgeCount > 0)
+              _NavBadge(count: widget.badgeCount),
+          ],
+        ),
+      ),
     );
   }
 }
 
 /// Terracotta count badge: a 16px circle over the bag icon's top-right corner,
 /// springing in with an elastic curve.
-///
-/// The count is hardcoded for the design pass so the badge can be verified
-/// without filling a cart. Wire it to the real count when the look is signed
-/// off: pass `CartProvider.itemCount` into [count].
 class _NavBadge extends StatefulWidget {
+  /// The shared cart quantity. The caller decides whether that is anything to
+  /// show: this widget always draws what it is given.
   final int count;
 
-  const _NavBadge({this.count = _demoCartCount});
+  const _NavBadge({required this.count});
 
   @override
   State<_NavBadge> createState() => _NavBadgeState();
@@ -499,6 +518,14 @@ class _NavBadgeState extends State<_NavBadge>
   }
 
   @override
+  void didUpdateWidget(_NavBadge oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.count != oldWidget.count) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
   void dispose() {
     _controller.dispose();
     super.dispose();
@@ -516,18 +543,13 @@ class _NavBadgeState extends State<_NavBadge>
           height: _badgeSize,
           alignment: Alignment.center,
           decoration: const BoxDecoration(
-            color: Color(0xFFC4623F),
+            color: AppColors.navBadge,
             shape: BoxShape.circle,
           ),
           child: Text(
             '${widget.count}',
             maxLines: 1,
-            style: const TextStyle(
-              fontSize: _badgeTextSize,
-              fontWeight: FontWeight.w700,
-              height: 1,
-              color: Colors.white,
-            ),
+            style: AppTextStyles.navBadge,
           ),
         ),
       ),

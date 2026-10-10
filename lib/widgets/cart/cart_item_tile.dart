@@ -133,7 +133,7 @@ class CartItemTile extends StatelessWidget {
                         onTap: onRemove,
                         borderRadius: BorderRadius.circular(20),
                         child: const Padding(
-                          padding: EdgeInsets.all(8),
+                          padding: EdgeInsets.all(AppSpacing.xs),
                           child: Icon(
                             Icons.close_rounded,
                             size: 16,
@@ -166,7 +166,7 @@ class CartItemTile extends StatelessWidget {
                       quantity: item.quantity,
                       onChanged: (q) => onQuantityChanged(q),
                     )),
-                    const SizedBox(width: 4),
+                    const SizedBox(width: AppSpacing.xxs),
                     Flexible(
                       child: Text(
                         CurrencyFormatter.format(item.itemTotal),

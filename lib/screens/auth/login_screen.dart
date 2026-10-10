@@ -6,7 +6,7 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_typography.dart';
 import '../../widgets/common/arch_image.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/paper_card.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common/custom_button.dart';
@@ -78,8 +78,6 @@ class _LoginScreenState extends State<LoginScreen> {
       appBar: const AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -121,7 +119,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         if (auth.errorMessage != null) ...[
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(AppSpacing.sm),
                             decoration: BoxDecoration(
                               color: AppColors.errorBg,
                               borderRadius: BorderRadius.circular(10),
@@ -136,7 +134,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   size: 18,
                                   color: AppColors.error,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpacing.xs),
                                 Expanded(
                                   child: Text(
                                     auth.errorMessage!,
@@ -220,7 +218,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpacing.lg),
 
                         CustomButton(
                           text: 'Sign In',
@@ -309,7 +307,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpacing.lg),
 
                         // Register Link
                         Row(

@@ -12,7 +12,8 @@ import '../../providers/product_provider.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
 import '../../widgets/common/almino_app_bar.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/empty_illustrations.dart';
 import '../../widgets/common/trending_carousel.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
 import '../../widgets/common/offline_banner.dart';
@@ -48,16 +49,14 @@ class WishlistScreen extends StatelessWidget {
     // record of being unable to reach the backend.
     final isOffline = products.errorMessage != null && !products.isLoading;
 
-    return Scaffold(
-      key: scaffoldKey,
-      // Linen, like the shop and home tabs, so the grid does not sit on a
-      // brighter sheet than the rest of the app.
+    return ScrollUnderScaffold(
+      scaffoldKey: scaffoldKey,
       backgroundColor: AppColors.linen,
       drawer: AppDrawer(onNavigateTab: onNavigateTab),
-      appBar: AlminaAppBar(
+      appBar: (scrollUnder) => AlminaAppBar(
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: onNavigateTab,
+        scrollUnder: scrollUnder,
       ),
       body: Column(
         children: [
@@ -263,20 +262,25 @@ class WishlistScreen extends StatelessWidget {
   // ---------------------------------------------------------------------------
 
   Widget _buildEmptyState(BuildContext context) {
+    final nav = onNavigateTab;
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: AtelierEmptyState(
+          child: EmptyState(
+            illustration: const HeartHangerEmpty(size: 120),
             title: 'Your wishlist is empty',
             message: 'Tap the heart on any piece to save it here for later.',
             actionLabel: 'Browse the collection',
             onAction: onNavigateToShop,
+            secondaryLabel: nav == null ? null : 'View your bag',
+            onSecondary: nav == null ? null : () => nav(3),
           ),
         ),
         SliverToBoxAdapter(
           child: TrendingCarousel(
+            title: 'Recently viewed',
             onOpen: (product) {
               Navigator.push(
                 context,
@@ -286,6 +290,10 @@ class WishlistScreen extends StatelessWidget {
               );
             },
           ),
+        ),
+        // Keeps the carousel clear of the floating nav bar.
+        SliverToBoxAdapter(
+          child: SizedBox(height: NavBarClearance.of(context)),
         ),
       ],
     );

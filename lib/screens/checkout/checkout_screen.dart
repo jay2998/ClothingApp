@@ -211,7 +211,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                           ),
                           const SizedBox(height: 10),
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(AppSpacing.sm),
                             decoration: BoxDecoration(
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(14),
@@ -290,7 +290,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               fontSize: 14,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.xs),
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(14),
@@ -330,7 +330,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               fontSize: 14,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: AppSpacing.xs),
                           Container(
                             width: double.infinity,
                             padding: const EdgeInsets.all(14),
@@ -625,7 +625,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     ),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       color: AppColors.jazzCashRed,
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
@@ -672,7 +672,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ),
                     ),
                     Padding(
-                      padding: const EdgeInsets.all(16),
+                      padding: const EdgeInsets.all(AppSpacing.md),
                       child: Column(
                         children: [
                           Text(
@@ -713,7 +713,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               );
                             }),
                           ),
-                          const SizedBox(height: 16),
+                          const SizedBox(height: AppSpacing.md),
 
                           // Numeric keypad
                           GridView.count(
@@ -871,8 +871,6 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       appBar: const AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
         titleText: 'Checkout',
       ),
       body: SingleChildScrollView(
@@ -885,11 +883,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             children: [
               // Step indicator
               _buildStepIndicator(),
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.lg),
 
               if (checkout.errorMessage != null) ...[
                 Container(
-                  padding: const EdgeInsets.all(12),
+                  padding: const EdgeInsets.all(AppSpacing.sm),
                   decoration: BoxDecoration(
                     color: AppColors.errorBg,
                     borderRadius: BorderRadius.circular(10),
@@ -904,7 +902,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         size: 18,
                         color: AppColors.error,
                       ),
-                      const SizedBox(width: 8),
+                      const SizedBox(width: AppSpacing.xs),
                       Expanded(
                         child: Text(
                           checkout.errorMessage!,
@@ -946,7 +944,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       autovalidate: true,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: CustomTextField(
                       controller: _phoneController,
@@ -982,7 +980,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       autovalidate: true,
                     ),
                   ),
-                  const SizedBox(width: 12),
+                  const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: CustomTextField(
                       controller: _postalController,
@@ -1043,7 +1041,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               if (checkout.paymentMethod == 'jazzcash') ...[
                 const SizedBox(height: 14),
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(14),
@@ -1106,7 +1104,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               // Collapsible order summary
               _buildOrderSummary(cart),
 
-              const SizedBox(height: 24),
+              const SizedBox(height: AppSpacing.lg),
 
               // Clear final total
               Container(
@@ -1145,7 +1143,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                         ],
                       ),
                     ),
-                    const SizedBox(width: 8),
+                    const SizedBox(width: AppSpacing.xs),
                     Flexible(
                       child: Text(
                         CurrencyFormatter.format(cart.grandTotal),
@@ -1162,7 +1160,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                 ),
               ),
 
-              const SizedBox(height: 16),
+              const SizedBox(height: AppSpacing.md),
 
               CustomButton(
                 text:

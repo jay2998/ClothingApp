@@ -14,7 +14,6 @@ import '../../providers/cart_provider.dart';
 import '../common/app_button.dart';
 import '../common/app_chip.dart';
 import '../common/fabric_dot.dart';
-import '../common/hang_tag.dart';
 import '../common/shimmer_loading.dart';
 
 /// The tile colours a card's imagery sits on, in rotation.
@@ -23,6 +22,15 @@ const _tileColors = <Color>[
   AppColors.tileSage,
   AppColors.tileSand,
 ];
+
+/// Renders a title in sentence case: the first letter capitalised, the rest
+/// lower-cased. Product feeds arrive in assorted casing, so the card
+/// normalises rather than trusting the source.
+String _sentenceCase(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) return trimmed;
+  return trimmed[0].toUpperCase() + trimmed.substring(1).toLowerCase();
+}
 
 /// Product card: imagery on a rotating tile colour, name below, a hang-tag
 /// price, and the colourway the model actually offers.
@@ -89,24 +97,19 @@ class ProductCard extends StatelessWidget {
                         _buildImage(),
                       if (product.isSoldOut) _buildSoldOutScrim(),
 
-                      // Status, top-left
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: product.isSoldOut
-                            ? const _StatusPill(
-                                label: 'Sold out',
-                                backgroundColor: AppColors.ink,
-                                textColor: AppColors.paper,
-                              )
-                            : product.hasDiscount
-                            ? _StatusPill(
-                                label: 'Sale -${product.discountPercentage}%',
-                                backgroundColor: AppColors.paper,
-                                textColor: AppColors.ink,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
+                      // Sale mark, top-left. A sold-out piece is dimmed with a
+                      // centred badge instead, so no status pill competes with
+                      // it.
+                      if (!product.isSoldOut && product.hasDiscount)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: _StatusPill(
+                            label: 'Sale -${product.discountPercentage}%',
+                            backgroundColor: AppColors.paper,
+                            textColor: AppColors.ink,
+                          ),
+                        ),
 
                       // Wishlist heart, top-right. 48x48 tap target.
                       Positioned(
@@ -162,8 +165,19 @@ class ProductCard extends StatelessWidget {
     );
   }
 
+  /// Dim the image and centre a "Sold out" badge over it, so the state reads
+  /// from the picture itself rather than a corner tag.
   Widget _buildSoldOutScrim() {
-    return ColoredBox(color: AppColors.ink.withValues(alpha: 0.4));
+    return ColoredBox(
+      color: AppColors.ink.withValues(alpha: 0.45),
+      child: const Center(
+        child: _StatusPill(
+          label: 'Sold out',
+          backgroundColor: AppColors.paper,
+          textColor: AppColors.ink,
+        ),
+      ),
+    );
   }
 
   Widget _buildDetails() {
@@ -172,7 +186,7 @@ class ProductCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          product.title,
+          _sentenceCase(product.title),
           style: AppTypography.titleSmall.copyWith(
             fontSize: 13,
             color: AppColors.ink,
@@ -180,19 +194,21 @@ class ProductCard extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.xxs),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Flexible(
-              child: HangTag(price: CurrencyFormatter.format(product.price)),
+            Text(
+              CurrencyFormatter.format(product.price),
+              style: AppTypography.price.copyWith(fontSize: 13.5),
             ),
             if (product.hasDiscount) ...[
               const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(
                   CurrencyFormatter.format(product.originalPrice),
-                  style: AppTypography.priceOriginal.copyWith(fontSize: 12),
+                  style: AppTypography.priceOriginal.copyWith(fontSize: 11.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -210,15 +226,18 @@ class ProductCard extends StatelessWidget {
   }
 
   Widget _buildColorway() {
+    final shown = product.colors.take(4).toList();
     return Row(
       children: [
-        for (final name in product.colors.take(4))
+        for (var i = 0; i < shown.length; i++)
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: FabricDot(
-              color: FabricDot.swatchFor(name),
-              isSelected: false,
-              size: 14,
+              color: FabricDot.swatchFor(shown[i]),
+              isSelected: i == 0,
+              showCheck: false,
+              size: 12,
+              ringWidth: 1.5,
             ),
           ),
         if (product.colors.length > 4)
@@ -691,7 +710,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xxs),
                       Text(
                         CurrencyFormatter.format(product.price),
                         style: AppTypography.price,

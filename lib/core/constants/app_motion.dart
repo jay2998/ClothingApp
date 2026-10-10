@@ -16,6 +16,10 @@ class AppMotion {
   /// Entrances and route changes.
   static const Duration slow = Duration(milliseconds: 300);
 
+  /// Empty-state reveals: a touch slower than [slow] so the illustration,
+  /// headline and actions settle in as one considered moment.
+  static const Duration reveal = Duration(milliseconds: 400);
+
   static const Curve enter = Curves.easeOut;
   static const Curve enterDecelerate = Curves.easeOutCubic;
   static const Curve exit = Curves.easeIn;

@@ -8,9 +8,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../models/product_model.dart';
-import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
-import '../../providers/wishlist_provider.dart';
 import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_logo.dart';
@@ -24,6 +22,7 @@ import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
 import '../../widgets/navigation/app_drawer.dart';
 import '../shop/product_detail_screen.dart';
+import '../shop/search_screen.dart';
 
 class HomeScreen extends StatefulWidget {
   final VoidCallback onNavigateToShop;
@@ -104,6 +103,21 @@ class _HomeScreenState extends State<HomeScreen> {
       listen: false,
     );
     productProvider.setSearchQuery(value.trim());
+    widget.onNavigateTab?.call(1);
+  }
+
+  /// Opens the full-screen search from the header action. A term the shopper
+  /// applies is handed to the shop tab, the same as a typed search.
+  Future<void> _openSearch() async {
+    final applied = await Navigator.of(context).push<String>(
+      MaterialPageRoute(builder: (_) => const SearchScreen()),
+    );
+    if (applied == null || applied.isEmpty || !mounted) return;
+    final productProvider = Provider.of<ProductProvider>(
+      context,
+      listen: false,
+    );
+    productProvider.setSearchQuery(applied);
     widget.onNavigateTab?.call(1);
   }
 
@@ -198,25 +212,22 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   // ---------------------------------------------------------------------------
-  // Top bar — menu, wordmark, wishlist, bag. Pinned, so the delegate below
-  // carries the status bar scrim.
+  // Top bar — menu, wordmark, search. Pinned, so the delegate below carries the
+  // status bar scrim.
   // ---------------------------------------------------------------------------
 
   Widget _buildTopBar() {
-    final cart = Provider.of<CartProvider>(context);
-    final wishlist = Provider.of<WishlistProvider>(context);
-
     // The bar is drawn by a sliver, not by Scaffold's `appBar:` slot, so the
     // status bar and notch are not reserved for us. The delegate's own top
     // inset is what keeps the row clear of the system clock. The menu, the
-    // wordmark and the two action buttons are the same pieces every other tab
-    // gets from `AlminaAppBar`, so the header does not change from screen to
-    // screen.
+    // wordmark and the search action are the same pieces every other tab gets
+    // from `AlminaAppBar`, so the header does not change from screen to screen.
+    // The wishlist and bag are deliberately left to the bottom navigation
+    // rather than repeated here.
     // A Row's Expanded only centres in the space left over between its
-    // children, so with a single menu button on the left and two actions on
-    // the right the wordmark sits ~21px left of the middle of the screen.
-    // Centring it across the whole bar — with the buttons laid on top of that
-    // same bar — keeps it on the true centre line.
+    // children, so the wordmark would sit off-centre between a menu button and a
+    // lone action. Centring it across the whole bar — with the buttons laid on
+    // top of that same bar — keeps it on the true centre line.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -234,12 +245,11 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
 
-          // Menu, and the wishlist and bag with their counts
+          // Menu on the left, search on the right
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Menu
               Builder(
                 builder: (scaffoldContext) => AppBarIconButton(
                   icon: Icons.menu_rounded,
@@ -248,30 +258,10 @@ class _HomeScreenState extends State<HomeScreen> {
                   onTap: () => Scaffold.of(scaffoldContext).openDrawer(),
                 ),
               ),
-
-              // Wishlist and bag, with their counts on the icon corners
-              Row(
-                children: [
-                  AppBarIconButton(
-                    icon: Icons.favorite_border_rounded,
-                    semanticLabel: wishlist.itemCount > 0
-                        ? 'Wishlist, ${wishlist.itemCount} items'
-                        : 'Wishlist',
-                    count: wishlist.itemCount,
-                    badgeColor: AppColors.terracotta,
-                    onTap: () => widget.onNavigateTab?.call(2),
-                  ),
-                  const SizedBox(width: AppSpacing.xxs),
-                  AppBarIconButton(
-                    icon: Icons.shopping_bag_outlined,
-                    semanticLabel: cart.itemCount > 0
-                        ? 'Bag, ${cart.itemCount} items'
-                        : 'Bag',
-                    count: cart.itemCount,
-                    badgeColor: AppColors.primary,
-                    onTap: () => widget.onNavigateTab?.call(3),
-                  ),
-                ],
+              AppBarIconButton(
+                icon: Icons.search_rounded,
+                semanticLabel: 'Search',
+                onTap: _openSearch,
               ),
             ],
           ),
@@ -499,7 +489,7 @@ class _HomeScreenState extends State<HomeScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 for (final (label, _, key) in departments) ...[
-                  if (label != departments.first.$1) const SizedBox(width: 12),
+                  if (label != departments.first.$1) const SizedBox(width: AppSpacing.sm),
                   Expanded(
                     child: GestureDetector(
                       onTap: () => _handleDepartmentTap(label),
@@ -815,7 +805,9 @@ class _HomeTopBarDelegate extends SliverPersistentHeaderDelegate {
         ? 0.5
         : (statusBarInset / maxExtent).clamp(0.1, 0.9);
 
-    return DecoratedBox(
+    return AnimatedContainer(
+      duration: AppMotion.fast,
+      curve: AppMotion.enter,
       decoration: BoxDecoration(
         // Solid behind the status bar, easing to a soft linen wash over the
         // row, then opaque again once the page has settled.
@@ -828,15 +820,14 @@ class _HomeTopBarDelegate extends SliverPersistentHeaderDelegate {
             AppColors.linen.withValues(alpha: 0.72 + 0.28 * settled),
           ],
         ),
-        boxShadow: overlapsContent
-            ? [
-                BoxShadow(
-                  color: AppColors.ink.withValues(alpha: 0.08),
-                  blurRadius: 12,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
+        // A 1px hairline in place of the old lifted shadow. It fades in the
+        // moment anything slides underneath the bar and stays transparent at
+        // rest, so an idle page reads as one continuous surface.
+        border: Border(
+          bottom: BorderSide(
+            color: AppColors.border.withValues(alpha: overlapsContent ? 1 : 0),
+          ),
+        ),
       ),
       child: MediaQuery.withClampedTextScaling(
         minScaleFactor: 1.0,

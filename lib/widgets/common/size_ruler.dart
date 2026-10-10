@@ -189,7 +189,7 @@ class SizeRuler extends StatelessWidget {
                   height: tickHeight,
                   color: tickColor,
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: AppSpacing.xxs),
                 // The label, in an ink pill when chosen
                 Container(
                   padding: const EdgeInsets.symmetric(

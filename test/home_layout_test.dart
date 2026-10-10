@@ -135,11 +135,11 @@ void main() {
 
         final logo = tester.getRect(find.text('ALMINA'));
         final menu = tester.getRect(find.byIcon(Icons.menu_rounded));
-        final trailing = tester.getRect(find.byIcon(Icons.shopping_bag_outlined));
+        final trailing = tester.getRect(find.byIcon(Icons.search_rounded));
 
         // The wordmark must sit on the middle of the screen, not on the
-        // midpoint of the gap between the menu and the two action buttons,
-        // which is ~21px left of centre because the trailing side is wider.
+        // midpoint of the gap between the menu and the search action, which
+        // would sit off-centre when the two sides differ in width.
         final logoCentre = (logo.left + logo.right) / 2;
         final screenCentre = size.width / 2;
         expect((logoCentre - screenCentre).abs(), lessThanOrEqualTo(0.5),

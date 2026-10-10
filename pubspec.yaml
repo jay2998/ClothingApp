@@ -94,6 +94,34 @@ flutter:
     - assets/images/
   #   - images/a_dot_ham.jpeg
 
+  # The typefaces AppTypography asks google_fonts for. Declared here, they come
+  # from the bundle instead of a network fetch, so the first paint does not wait
+  # on a font download and widget tests are deterministic: `flutter test`
+  # refuses every HTTP request with a 400.
+  #
+  # Each file is named the way google_fonts looks it up — <Family>-<Style> over
+  # an exact match on the asset manifest — which is why the SemiBold weights are
+  # spelled into the family name.
+  fonts:
+    - family: Manrope
+      fonts:
+        - asset: assets/fonts/Manrope-Regular.ttf
+        - asset: assets/fonts/Manrope-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/Manrope-Bold.ttf
+          weight: 700
+    - family: Playfair Display
+      fonts:
+        - asset: assets/fonts/PlayfairDisplay-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/PlayfairDisplay-SemiBoldItalic.ttf
+          weight: 600
+          style: italic
+    - family: Cormorant Garamond
+      fonts:
+        - asset: assets/fonts/CormorantGaramond-SemiBold.ttf
+          weight: 600
+
   # An image asset can refer to one or more resolution-specific "variants", see
   # https://flutter.dev/to/resolution-aware-images
 

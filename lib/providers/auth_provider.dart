@@ -267,7 +267,35 @@ class AuthProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  // 7. Logout
+  // 7. Update the signed-in shopper's details
+  //
+  // The profile endpoint is read-only, so the edit lives with the shopper:
+  // the model is rebuilt and persisted locally. The email is the identity and
+  // is carried over untouched.
+  Future<void> updateProfile({
+    required String firstName,
+    required String lastName,
+    String? phone,
+  }) async {
+    final current = _user;
+    if (current == null) return;
+
+    final trimmedPhone = phone?.trim();
+    _user = UserModel(
+      id: current.id,
+      firstName: firstName.trim(),
+      lastName: lastName.trim(),
+      email: current.email,
+      phone: (trimmedPhone == null || trimmedPhone.isEmpty)
+          ? null
+          : trimmedPhone,
+      role: current.role,
+    );
+    await StorageService.saveUserJson(_user!.toJsonString());
+    notifyListeners();
+  }
+
+  // 8. Logout
   Future<void> logout() async {
     _user = null;
     await StorageService.clearSession();

@@ -368,12 +368,15 @@ void main() {
         }
       });
 
-      testWidgets('AlminaAppBar with badges ($label)', (tester) async {
+      testWidgets('AlminaAppBar with search ($label)', (tester) async {
         await tester.pumpWidget(_wrap(
           const SizedBox.shrink(),
           size,
           scale,
-          appBar: const AlminaAppBar(onNavigateTab: _noop),
+          appBar: AlminaAppBar(
+            showSearchButton: true,
+            onSearch: () {},
+          ),
         ));
         await tester.pump(const Duration(milliseconds: 400));
         expect(tester.takeException(), isNull);
@@ -387,8 +390,6 @@ void main() {
           appBar: const AlminaAppBar(
             showLogo: false,
             showBackButton: true,
-            showWishlistBadge: false,
-            showCartBadge: false,
             titleText: 'A Reasonably Long Screen Title',
           ),
         ));
@@ -424,8 +425,6 @@ void main() {
     }
   }
 }
-
-void _noop(int index) {}
 
 Widget _stripItem(IconData icon, String label) {
   return Row(

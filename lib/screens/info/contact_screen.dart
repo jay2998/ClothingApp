@@ -117,8 +117,6 @@ class _ContactScreenState extends State<ContactScreen> {
       appBar: const AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
         titleText: 'Contact Us',
       ),
       body: RefreshIndicator(
@@ -153,7 +151,7 @@ class _ContactScreenState extends State<ContactScreen> {
               // block disappears entirely rather than inventing an inbox.
               if (cards.isNotEmpty) ...[
                 ...cards,
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpacing.xl),
               ],
 
               // Dynamic FAQs Section from CMS
@@ -165,7 +163,7 @@ class _ContactScreenState extends State<ContactScreen> {
                     margin: const EdgeInsets.only(bottom: 8),
                     decoration: BoxDecoration(
                       color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(AppRadius.md),
                       border: Border.all(color: AppColors.borderLight),
                     ),
                     clipBehavior: Clip.antiAlias,
@@ -187,7 +185,7 @@ class _ContactScreenState extends State<ContactScreen> {
                     ),
                   );
                 }),
-                const SizedBox(height: 32),
+                const SizedBox(height: AppSpacing.xl),
               ],
               const StitchDivider(),
               const SizedBox(height: AppSpacing.lg),
@@ -201,7 +199,7 @@ class _ContactScreenState extends State<ContactScreen> {
                   padding: const EdgeInsets.all(20),
                   decoration: BoxDecoration(
                     color: AppColors.successBg,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
                   ),
                   child: Column(
@@ -237,7 +235,7 @@ class _ContactScreenState extends State<ContactScreen> {
                     children: [
                       if (_errorMessage != null) ...[
                         Text(_errorMessage!, style: AppTypography.bodySmall.copyWith(color: AppColors.error)),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: AppSpacing.sm),
                       ],
                       CustomTextField(
                         controller: _nameController,
@@ -268,7 +266,7 @@ class _ContactScreenState extends State<ContactScreen> {
                         maxLines: 4,
                         validator: (v) => Validators.validateRequired(v, 'Message'),
                       ),
-                      const SizedBox(height: 24),
+                      const SizedBox(height: AppSpacing.lg),
                       CustomButton(
                         text: 'Send Message',
                         isLoading: _isSending,
@@ -304,7 +302,7 @@ class _ContactScreenState extends State<ContactScreen> {
     String subtitle = '',
   }) {
     return Container(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.all(AppSpacing.md),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadius.large,

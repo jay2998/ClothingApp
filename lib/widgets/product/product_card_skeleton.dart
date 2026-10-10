@@ -5,7 +5,7 @@ import '../../core/constants/app_spacing.dart';
 import '../common/shimmer_loading.dart';
 
 /// Skeleton loader mirroring the [ProductCard] layout: a 3:4 image with the
-/// name and price placeholders beneath it.
+/// title, price and colour-swatch placeholders beneath it.
 class ProductCardSkeleton extends StatelessWidget {
   const ProductCardSkeleton({super.key});
 
@@ -21,14 +21,24 @@ class ProductCardSkeleton extends StatelessWidget {
             child: Container(
               decoration: BoxDecoration(
                 color: AppColors.skeleton,
-                borderRadius: BorderRadius.circular(AppRadius.md),
+                borderRadius: AppRadius.xxlRadius,
               ),
             ),
           ),
-          const SizedBox(height: AppSpacing.md - 4),
-          const ShimmerBox(width: 150, height: 12, borderRadius: 4),
-          const SizedBox(height: 4),
-          const ShimmerBox(width: 70, height: 14, borderRadius: 4),
+          const SizedBox(height: AppSpacing.sm),
+          const ShimmerBox(width: 130, height: 12, borderRadius: 4),
+          const SizedBox(height: AppSpacing.xs),
+          const ShimmerBox(width: 62, height: 13, borderRadius: 4),
+          const SizedBox(height: AppSpacing.sm),
+          Row(
+            children: const [
+              ShimmerBox(width: 12, height: 12, borderRadius: 6),
+              SizedBox(width: 6),
+              ShimmerBox(width: 12, height: 12, borderRadius: 6),
+              SizedBox(width: 6),
+              ShimmerBox(width: 12, height: 12, borderRadius: 6),
+            ],
+          ),
         ],
       ),
     );

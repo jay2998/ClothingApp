@@ -8,7 +8,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common/arch_image.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/paper_card.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
 import '../../widgets/common/almino_app_bar.dart';
@@ -143,8 +143,6 @@ class _SignupScreenState extends State<SignupScreen> {
       appBar: AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
         onBack: () {
           if (_isVerificationRequested) {
             setState(() => _isVerificationRequested = false);
@@ -213,7 +211,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
           if (auth.errorMessage != null) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
                 color: AppColors.errorBg,
                 borderRadius: BorderRadius.circular(10),
@@ -228,7 +226,7 @@ class _SignupScreenState extends State<SignupScreen> {
                     size: 18,
                     color: AppColors.error,
                   ),
-                  const SizedBox(width: 8),
+                  const SizedBox(width: AppSpacing.xs),
                   Expanded(
                     child: Text(
                       auth.errorMessage!,
@@ -255,7 +253,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   autovalidate: true,
                 ),
               ),
-              const SizedBox(width: 12),
+              const SizedBox(width: AppSpacing.sm),
               Expanded(
                 child: CustomTextField(
                   controller: _lastNameController,
@@ -427,7 +425,7 @@ class _SignupScreenState extends State<SignupScreen> {
               ],
             ),
           ),
-          const SizedBox(height: 24),
+          const SizedBox(height: AppSpacing.lg),
 
           Row(
             mainAxisAlignment: MainAxisAlignment.center,
@@ -488,7 +486,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
         if (auth.errorMessage != null) ...[
           Container(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.all(AppSpacing.sm),
             decoration: BoxDecoration(
               color: AppColors.errorBg,
               borderRadius: BorderRadius.circular(10),
@@ -501,7 +499,7 @@ class _SignupScreenState extends State<SignupScreen> {
                   size: 18,
                   color: AppColors.error,
                 ),
-                const SizedBox(width: 8),
+                const SizedBox(width: AppSpacing.xs),
                 Expanded(
                   child: Text(
                     auth.errorMessage!,
@@ -557,14 +555,14 @@ class _SignupScreenState extends State<SignupScreen> {
             );
           }),
         ),
-        const SizedBox(height: 32),
+        const SizedBox(height: AppSpacing.xl),
 
         CustomButton(
           text: 'Verify & Create Account',
           onPressed: _handleVerifyCode,
           isLoading: auth.isLoading,
         ),
-        const SizedBox(height: 16),
+        const SizedBox(height: AppSpacing.md),
 
         Center(
           child: TextButton(

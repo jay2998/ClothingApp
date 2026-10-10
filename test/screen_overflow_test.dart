@@ -14,6 +14,7 @@ import 'package:e_commerce_app/providers/checkout_provider.dart';
 import 'package:e_commerce_app/providers/cms_provider.dart';
 import 'package:e_commerce_app/providers/order_provider.dart';
 import 'package:e_commerce_app/providers/product_provider.dart';
+import 'package:e_commerce_app/providers/settings_provider.dart';
 import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/auth/forgot_password_screen.dart';
 import 'package:e_commerce_app/screens/auth/login_screen.dart';
@@ -137,6 +138,7 @@ Widget _app(Widget home, Size size, double scale) {
       ChangeNotifierProvider(create: (_) => AuthProvider()),
       ChangeNotifierProvider(create: (_) => CmsProvider()),
       ChangeNotifierProvider(create: (_) => CheckoutProvider()),
+      ChangeNotifierProvider(create: (_) => SettingsProvider()),
     ],
     child: MediaQuery(
       data: MediaQueryData(

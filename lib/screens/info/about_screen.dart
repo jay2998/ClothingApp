@@ -35,8 +35,6 @@ class AboutScreen extends StatelessWidget {
       appBar: const AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
         titleText: 'Our Story',
       ),
       body: RefreshIndicator(
@@ -54,7 +52,7 @@ class AboutScreen extends StatelessWidget {
                 height: 200,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.border),
                 ),
                 clipBehavior: Clip.antiAlias,
@@ -79,10 +77,10 @@ class AboutScreen extends StatelessWidget {
               // Trust Partner Bar from CMS, only when the CMS provided the copy.
               if (showTrustBar) ...[
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.borderLight),
                   ),
                   child: Row(
@@ -95,7 +93,7 @@ class AboutScreen extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.ink,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             rating,
@@ -106,7 +104,7 @@ class AboutScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.sm),
                       ],
                       Expanded(
                         child: Text(
@@ -159,7 +157,7 @@ class AboutScreen extends StatelessWidget {
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.xxs),
                           Text(
                             stat.label,
                             style: AppTypography.bodySmall.copyWith(

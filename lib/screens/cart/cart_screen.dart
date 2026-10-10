@@ -13,7 +13,8 @@ import '../../widgets/cart/free_shipping_copy.dart';
 import '../../widgets/cart/free_shipping_progress.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/almino_app_bar.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/empty_illustrations.dart';
 import '../../widgets/common/stitch_divider.dart';
 import '../../widgets/common/trending_carousel.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
@@ -126,14 +127,14 @@ class _CartScreenState extends State<CartScreen> {
     // record of being unable to reach the backend.
     final isOffline = products.errorMessage != null && !products.isLoading;
 
-    return Scaffold(
-      key: widget.scaffoldKey,
+    return ScrollUnderScaffold(
+      scaffoldKey: widget.scaffoldKey,
       backgroundColor: AppColors.linen,
       drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
-      appBar: AlminaAppBar(
+      appBar: (scrollUnder) => AlminaAppBar(
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: widget.onNavigateTab,
+        scrollUnder: scrollUnder,
       ),
       body: Column(
         children: [
@@ -430,20 +431,25 @@ class _CartScreenState extends State<CartScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _buildEmptyState() {
+    final nav = widget.onNavigateTab;
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: AtelierEmptyState(
+          child: EmptyState(
+            illustration: const ToteBagEmpty(size: 120),
             title: 'Your bag is empty',
             message: 'Explore the collection and fill it with timeless pieces.',
             actionLabel: 'Explore collection',
             onAction: widget.onNavigateToShop,
+            secondaryLabel: nav == null ? null : 'View your wishlist',
+            onSecondary: nav == null ? null : () => nav(2),
           ),
         ),
         SliverToBoxAdapter(
           child: TrendingCarousel(
+            title: 'You may like',
             onOpen: (product) {
               Navigator.push(
                 context,
@@ -453,6 +459,10 @@ class _CartScreenState extends State<CartScreen> {
               );
             },
           ),
+        ),
+        // Keeps the carousel clear of the floating nav bar.
+        SliverToBoxAdapter(
+          child: SizedBox(height: NavBarClearance.of(context)),
         ),
       ],
     );

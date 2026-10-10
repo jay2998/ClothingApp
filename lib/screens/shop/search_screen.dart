@@ -135,8 +135,6 @@ class _SearchScreenState extends State<SearchScreen> {
         showLogo: false,
         titleText: 'Search',
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
       ),
       body: Column(
         children: [

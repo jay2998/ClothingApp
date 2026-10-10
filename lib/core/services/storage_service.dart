@@ -5,6 +5,7 @@ class StorageService {
   static const String _keyToken = 'zeescents_token';
   static const String _keyGuestCart = 'zeescents_guest_cart';
   static const String _keyUser = 'zeescents_user';
+  static const String _keyThemeMode = 'almina_theme_mode';
 
   static SharedPreferences? _prefs;
   static String? _cachedGuestCart;
@@ -59,5 +60,13 @@ class StorageService {
     _cachedToken = null;
     await _prefs?.remove(_keyToken);
     await _prefs?.remove(_keyUser);
+  }
+
+  /// The stored theme preference as the [ThemeMode] name ("system", "light" or
+  /// "dark"), or null when the shopper has never chosen one.
+  static String? getThemeModeName() => _prefs?.getString(_keyThemeMode);
+
+  static Future<void> setThemeModeName(String name) async {
+    await _prefs?.setString(_keyThemeMode, name);
   }
 }

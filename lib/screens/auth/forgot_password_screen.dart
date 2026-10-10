@@ -8,7 +8,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common/arch_image.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/paper_card.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
 import '../../widgets/common/almino_app_bar.dart';
@@ -66,8 +66,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
       appBar: const AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
       ),
       body: SafeArea(
         child: SingleChildScrollView(
@@ -129,7 +127,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
           if (auth.errorMessage != null) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
                 color: AppColors.errorBg,
                 borderRadius: BorderRadius.circular(10),
@@ -188,13 +186,13 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             color: AppColors.success,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.lg),
         Text(
           'Check Your Email',
           style: AppTypography.displayMedium,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           'We have dispatched a password recovery email to ${_emailController.text}. Please follow the instructions to secure your account.',
           style: AppTypography.bodyMedium,

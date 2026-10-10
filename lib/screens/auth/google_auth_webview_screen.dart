@@ -125,8 +125,6 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
       appBar: const AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
         titleText: 'Google Sign-In',
         leadingIcon: Icons.close_rounded,
       ),
