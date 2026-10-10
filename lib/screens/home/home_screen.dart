@@ -212,6 +212,11 @@ class _HomeScreenState extends State<HomeScreen> {
     // wordmark and the two action buttons are the same pieces every other tab
     // gets from `AlminaAppBar`, so the header does not change from screen to
     // screen.
+    // A Row's Expanded only centres in the space left over between its
+    // children, so with a single menu button on the left and two actions on
+    // the right the wordmark sits ~21px left of the middle of the screen.
+    // Centring it across the whole bar — with the buttons laid on top of that
+    // same bar — keeps it on the true centre line.
     return Padding(
       padding: const EdgeInsets.fromLTRB(
         AppSpacing.sm,
@@ -219,43 +224,56 @@ class _HomeScreenState extends State<HomeScreen> {
         AppSpacing.sm,
         AppSpacing.xs,
       ),
-      child: Row(
+      child: Stack(
+        alignment: Alignment.center,
         children: [
-          // Menu
-          Builder(
-            builder: (scaffoldContext) => AppBarIconButton(
-              icon: Icons.menu_rounded,
-              iconSize: 20,
-              semanticLabel: 'Open menu',
-              onTap: () => Scaffold.of(scaffoldContext).openDrawer(),
-            ),
-          ),
-
-          // ALMINA wordmark
-          const Expanded(
+          // ALMINA wordmark, centred on the full width of the bar
+          const Positioned.fill(
             child: Center(
               child: AppLogo(width: 104, showTagline: false),
             ),
           ),
 
-          // Wishlist and bag, with their counts on the icon corners
-          AppBarIconButton(
-            icon: Icons.favorite_border_rounded,
-            semanticLabel: wishlist.itemCount > 0
-                ? 'Wishlist, ${wishlist.itemCount} items'
-                : 'Wishlist',
-            count: wishlist.itemCount,
-            badgeColor: AppColors.terracotta,
-            onTap: () => widget.onNavigateTab?.call(2),
-          ),
-          const SizedBox(width: AppSpacing.xxs),
-          AppBarIconButton(
-            icon: Icons.shopping_bag_outlined,
-            semanticLabel:
-                cart.itemCount > 0 ? 'Bag, ${cart.itemCount} items' : 'Bag',
-            count: cart.itemCount,
-            badgeColor: AppColors.primary,
-            onTap: () => widget.onNavigateTab?.call(3),
+          // Menu, and the wishlist and bag with their counts
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              // Menu
+              Builder(
+                builder: (scaffoldContext) => AppBarIconButton(
+                  icon: Icons.menu_rounded,
+                  iconSize: 20,
+                  semanticLabel: 'Open menu',
+                  onTap: () => Scaffold.of(scaffoldContext).openDrawer(),
+                ),
+              ),
+
+              // Wishlist and bag, with their counts on the icon corners
+              Row(
+                children: [
+                  AppBarIconButton(
+                    icon: Icons.favorite_border_rounded,
+                    semanticLabel: wishlist.itemCount > 0
+                        ? 'Wishlist, ${wishlist.itemCount} items'
+                        : 'Wishlist',
+                    count: wishlist.itemCount,
+                    badgeColor: AppColors.terracotta,
+                    onTap: () => widget.onNavigateTab?.call(2),
+                  ),
+                  const SizedBox(width: AppSpacing.xxs),
+                  AppBarIconButton(
+                    icon: Icons.shopping_bag_outlined,
+                    semanticLabel: cart.itemCount > 0
+                        ? 'Bag, ${cart.itemCount} items'
+                        : 'Bag',
+                    count: cart.itemCount,
+                    badgeColor: AppColors.primary,
+                    onTap: () => widget.onNavigateTab?.call(3),
+                  ),
+                ],
+              ),
+            ],
           ),
         ],
       ),

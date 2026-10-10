@@ -114,4 +114,42 @@ void main() {
       });
     }
   }
+
+  group('home top bar wordmark centring', () {
+    const viewports = <Size>[Size(360, 640), Size(412, 896), Size(412, 915)];
+
+    for (final size in viewports) {
+      final label = '${size.width.toInt()}x${size.height.toInt()}';
+
+      testWidgets('ALMINA sits on the centre line ($label)', (tester) async {
+        tester.view.physicalSize = size;
+        tester.view.devicePixelRatio = 1.0;
+        addTearDown(tester.view.reset);
+
+        await tester.pumpWidget(_app(
+          HomeScreen(onNavigateToShop: () {}, onNavigateTab: (i) {}),
+          size,
+          1.0,
+        ));
+        await tester.pump(const Duration(milliseconds: 900));
+
+        final logo = tester.getRect(find.text('ALMINA'));
+        final menu = tester.getRect(find.byIcon(Icons.menu_rounded));
+        final trailing = tester.getRect(find.byIcon(Icons.shopping_bag_outlined));
+
+        // The wordmark must sit on the middle of the screen, not on the
+        // midpoint of the gap between the menu and the two action buttons,
+        // which is ~21px left of centre because the trailing side is wider.
+        final logoCentre = (logo.left + logo.right) / 2;
+        final screenCentre = size.width / 2;
+        expect((logoCentre - screenCentre).abs(), lessThanOrEqualTo(0.5),
+            reason: '$label: wordmark centre ${logoCentre.toStringAsFixed(1)} '
+                'vs screen centre $screenCentre');
+
+        // And the buttons must not creep under it.
+        expect(menu.right, lessThan(logo.left));
+        expect(trailing.left, greaterThan(logo.right));
+      });
+    }
+  });
 }

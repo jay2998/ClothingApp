@@ -91,12 +91,9 @@ class AlminaAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      titleSpacing: 0,
       shape: _curvedBottomShape,
       leading: leadingWidget,
-      title: Center(
-        child: buildTitle(showLogo: showLogo, titleText: titleText),
-      ),
+      title: buildTitle(showLogo: showLogo, titleText: titleText),
       actions: buildActions(
         context,
         wishlist: wishlist,
