@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_radius.dart';
@@ -83,28 +84,23 @@ class WishlistScreen extends StatelessWidget {
                       ],
                     )
                   : items.isEmpty
-                      ? _buildEmptyState(context)
-                      : CustomScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: _buildHeader(context, items.length),
-                            ),
-                            _buildGrid(
-                              context,
-                              childCount: items.length,
-                              itemBuilder: (context, index) {
-                                final product = items[index];
-                                return _buildCell(
-                                  context,
-                                  product,
-                                  wishlist,
-                                  cart,
-                                );
-                              },
-                            ),
-                          ],
+                  ? _buildEmptyState(context)
+                  : CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: _buildHeader(context, items.length),
                         ),
+                        _buildGrid(
+                          context,
+                          childCount: items.length,
+                          itemBuilder: (context, index) {
+                            final product = items[index];
+                            return _buildCell(context, product, wishlist, cart);
+                          },
+                        ),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -178,10 +174,8 @@ class WishlistScreen extends StatelessWidget {
           mainAxisSpacing: 18,
         ),
         itemCount: childCount,
-        itemBuilder: (context, index) => StaggeredCell(
-          index: index,
-          child: itemBuilder(context, index),
-        ),
+        itemBuilder: (context, index) =>
+            StaggeredCell(index: index, child: itemBuilder(context, index)),
       ),
     );
   }
@@ -217,18 +211,45 @@ class WishlistScreen extends StatelessWidget {
                 ? null
                 : () async {
                     final moved = await wishlist.moveToBag(product, cart);
-                    if (context.mounted && moved) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    if (!context.mounted) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    if (!moved) {
+                      // The server refused the move, so the product is still
+                      // in the wishlist — say so rather than let a tap on a
+                      // button that did nothing read as a success.
+                      messenger.showSnackBar(
                         SnackBar(
-                          content: Text('${product.title} moved to bag'),
-                          action: SnackBarAction(
-                            label: 'VIEW BAG',
-                            textColor: AppColors.terracotta,
-                            onPressed: () => onNavigateTab?.call(3),
+                          content: Text(
+                            cart.errorMessage ?? 'Could not move to bag',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          backgroundColor: AppColors.error,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.pillRadius,
+                          ),
+                          duration: const Duration(seconds: 2),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
                           ),
                         ),
                       );
+                      return;
                     }
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('${product.title} moved to bag'),
+                        action: SnackBarAction(
+                          label: 'VIEW BAG',
+                          textColor: AppColors.terracotta,
+                          onPressed: () => onNavigateTab?.call(3),
+                        ),
+                      ),
+                    );
                   },
             style: OutlinedButton.styleFrom(
               padding: EdgeInsets.zero,
