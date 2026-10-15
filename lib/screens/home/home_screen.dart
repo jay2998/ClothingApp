@@ -14,6 +14,7 @@ import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_logo.dart';
 import '../../widgets/common/arch_image.dart';
+import '../../widgets/common/drifting_carousel.dart';
 import '../../widgets/common/ken_burns.dart';
 import '../../widgets/common/light_sweep.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
@@ -57,6 +58,11 @@ class _HomeScreenState extends State<HomeScreen> {
   static const double _lookbookHeight = 200;
   static const double _carouselItemWidth = 172;
   static const double _thumbHeight = 150;
+
+  /// Width of a tile in the departments rail — wider than the three-up row
+  /// this replaces, so the rail always shows a sliver of the next tile and
+  /// reads as something to keep browsing.
+  static const double _deptTileWidth = 156;
 
   /// The hero's arch, capped rather than left to resolve on its own.
   ///
@@ -639,51 +645,55 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                for (var i = 0; i < departments.length; i++) ...[
-                  if (i != 0) const SizedBox(width: AppSpacing.sm),
-                  Expanded(
-                    // Each tile rises into place in turn, then answers a tap
-                    // with the same press the rest of the app uses.
-                    child: Reveal(
-                      delay: Duration(milliseconds: 80 * i),
-                      duration: AppMotion.slow,
-                      dy: 18,
-                      scale: 0.96,
-                      child: PressableScale(
-                        scaleDown: 0.95,
-                        onTap: () => _handleDepartmentTap(departments[i].$1),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          mainAxisSize: MainAxisSize.min,
-                          children: [
-                            ArchImage(
-                              imageUrl: imageFor(departments[i].$3),
-                              width: double.infinity,
-                              height: _thumbHeight,
-                            ),
-                            const SizedBox(height: AppSpacing.xs),
-                            Text(
-                              departments[i].$1,
-                              style: AppTypography.titleSmall.copyWith(
-                                fontSize: 13,
-                                color: AppColors.ink,
-                              ),
-                              maxLines: 1,
-                              overflow: TextOverflow.ellipsis,
-                            ),
-                          ],
-                        ),
+          // Full bleed: the rail runs edge to edge and drifts on its own, so
+          // the tiles clipped by each edge read as "there is more to browse".
+          // The drift parks itself off screen and in inactive tabs, hands the
+          // rail over the moment the shopper drags, and never runs when they
+          // have asked for reduced motion.
+          DriftingCarousel(
+            height:
+                _thumbHeight +
+                AppSpacing.xs +
+                24 * AppTextScale.factorOf(context),
+            itemWidth: _deptTileWidth,
+            itemGap: AppSpacing.sm,
+            itemCount: departments.length,
+            itemBuilder: (context, index) {
+              final department = departments[index];
+              // Each tile rises into place in turn, then answers a tap with
+              // the same press the rest of the app uses.
+              return Reveal(
+                delay: Duration(milliseconds: 80 * index),
+                duration: AppMotion.slow,
+                dy: 18,
+                scale: 0.96,
+                child: PressableScale(
+                  scaleDown: 0.95,
+                  onTap: () => _handleDepartmentTap(department.$1),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ArchImage(
+                        imageUrl: imageFor(department.$3),
+                        width: _deptTileWidth,
+                        height: _thumbHeight,
                       ),
-                    ),
+                      const SizedBox(height: AppSpacing.xs),
+                      Text(
+                        department.$1,
+                        style: AppTypography.titleSmall.copyWith(
+                          fontSize: 13,
+                          color: AppColors.ink,
+                        ),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
                   ),
-                ],
-              ],
-            ),
+                ),
+              );
+            },
           ),
         ],
       ),

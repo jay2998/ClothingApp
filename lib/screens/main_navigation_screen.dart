@@ -79,30 +79,15 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   /// The five tabs, in order. Indexes are part of the contract every tab screen
   /// relies on through `onNavigateTab`, so they must stay stable.
   static const List<_NavTab> _tabs = [
-    _NavTab(
-      0,
-      'Home',
-      PhosphorIconsRegular.house,
-      PhosphorIconsFill.house,
-    ),
+    _NavTab(0, 'Home', PhosphorIconsRegular.house, PhosphorIconsFill.house),
     _NavTab(
       1,
       'Shop',
       PhosphorIconsRegular.storefront,
       PhosphorIconsFill.storefront,
     ),
-    _NavTab(
-      2,
-      'Wishlist',
-      PhosphorIconsRegular.heart,
-      PhosphorIconsFill.heart,
-    ),
-    _NavTab(
-      3,
-      'Bag',
-      PhosphorIconsRegular.handbag,
-      PhosphorIconsFill.handbag,
-    ),
+    _NavTab(2, 'Wishlist', PhosphorIconsRegular.heart, PhosphorIconsFill.heart),
+    _NavTab(3, 'Bag', PhosphorIconsRegular.handbag, PhosphorIconsFill.handbag),
     _NavTab(
       4,
       'Profile',
@@ -269,7 +254,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
       builder: (context, box) {
         // The pill is positioned over the measured item, so re-measure on
         // every layout — the width changes as the active label swaps.
-        WidgetsBinding.instance.addPostFrameCallback((_) => _measureActiveItem());
+        WidgetsBinding.instance.addPostFrameCallback(
+          (_) => _measureActiveItem(),
+        );
 
         return ClipRRect(
           borderRadius: BorderRadius.circular(_barRadius),
@@ -420,11 +407,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
-                _NavIcon(
-                  isActive: isActive,
-                  tab: tab,
-                  badgeCount: badgeCount,
-                ),
+                _NavIcon(isActive: isActive, tab: tab, badgeCount: badgeCount),
                 // Only the active tab carries its label; the pill behind it
                 // supplies the background, and the label arrives a beat after
                 // the pill starts moving.
@@ -443,7 +426,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 /// The icon scales 1 → 1.3 → 1 with [Curves.elasticOut] whenever the tab
 /// becomes active, so the wishlist and the rest of the tabs share one gesture
 /// rather than only the heart springing.
-class _NavIcon extends StatefulWidget {  final bool isActive;
+class _NavIcon extends StatefulWidget {
+  final bool isActive;
   final _NavTab tab;
 
   /// The shared cart quantity, carried by the bag tab. Zero means no badge.
@@ -469,13 +453,17 @@ class _NavIconState extends State<_NavIcon>
 
   late final Animation<double> _pop = TweenSequence<double>([
     TweenSequenceItem(
-      tween: Tween(begin: 1.0, end: 1.3)
-          .chain(CurveTween(curve: Curves.easeOut)),
+      tween: Tween(
+        begin: 1.0,
+        end: 1.3,
+      ).chain(CurveTween(curve: Curves.easeOut)),
       weight: 40,
     ),
     TweenSequenceItem(
-      tween: Tween(begin: 1.3, end: 1.0)
-          .chain(CurveTween(curve: Curves.elasticOut)),
+      tween: Tween(
+        begin: 1.3,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.elasticOut)),
       weight: 60,
     ),
   ]).animate(_controller);
@@ -524,8 +512,7 @@ class _NavIconState extends State<_NavIcon>
             popping,
             // The badge is the shared cart, not a fixed demo number, and an
             // empty bag shows no badge at all.
-            if (widget.badgeCount > 0)
-              _NavBadge(count: widget.badgeCount),
+            if (widget.badgeCount > 0) _NavBadge(count: widget.badgeCount),
           ],
         ),
       ),
@@ -625,10 +612,7 @@ class _PillSheen extends StatelessWidget {
           gradient: LinearGradient(
             begin: Alignment.topCenter,
             end: Alignment(0, 0.55),
-            colors: [
-              Color(0x1FFFFFFF),
-              Color(0x00000000),
-            ],
+            colors: [Color(0x1FFFFFFF), Color(0x00000000)],
           ),
         ),
         child: SizedBox.expand(),
@@ -675,10 +659,7 @@ class _NavBeaconState extends State<_NavBeacon>
 
   @override
   Widget build(BuildContext context) {
-    final enter = CurvedAnimation(
-      parent: _controller,
-      curve: AppMotion.spring,
-    );
+    final enter = CurvedAnimation(parent: _controller, curve: AppMotion.spring);
 
     return AnimatedBuilder(
       animation: enter,
@@ -887,12 +868,13 @@ class _FadeInTabState extends State<_FadeInTab>
     value: 1,
   );
   late final Animation<double> _fade = _controller;
-  late final Animation<Offset> _slide = Tween<Offset>(
-    begin: const Offset(0, AppMotion.riseOffset),
-    end: Offset.zero,
-  ).animate(
-    CurvedAnimation(parent: _controller, curve: AppMotion.enterDecelerate),
-  );
+  late final Animation<Offset> _slide =
+      Tween<Offset>(
+        begin: const Offset(0, AppMotion.riseOffset),
+        end: Offset.zero,
+      ).animate(
+        CurvedAnimation(parent: _controller, curve: AppMotion.enterDecelerate),
+      );
 
   @override
   void didUpdateWidget(_FadeInTab oldWidget) {
@@ -912,7 +894,15 @@ class _FadeInTabState extends State<_FadeInTab>
   Widget build(BuildContext context) {
     return FadeTransition(
       opacity: _fade,
-      child: SlideTransition(position: _slide, child: widget.child),
+      child: SlideTransition(
+        position: _slide,
+        // An inactive tab mutes every ticker beneath it: the drifting rail on
+        // the home screen (and the ambient loops on its imagery) stop costing
+        // frames while another tab is showing, and resume where they left off
+        // on return. The fade above runs off this state's own ticker, which
+        // the mode does not reach, so tab entrances are unaffected.
+        child: TickerMode(enabled: widget.isActive, child: widget.child),
+      ),
     );
   }
 }
