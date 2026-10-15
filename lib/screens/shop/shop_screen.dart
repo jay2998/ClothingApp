@@ -17,6 +17,7 @@ import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_chip.dart';
 import '../../widgets/common/arch_image.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
+import '../../widgets/common/scroll_visibility.dart';
 import '../../widgets/common/segmented_control.dart';
 import '../../widgets/common/staggered_cell.dart';
 import '../../widgets/common/trending_carousel.dart';
@@ -55,6 +56,10 @@ class _ShopScreenState extends State<ShopScreen> {
   late final ScrollController _scrollController;
   final TextEditingController _searchController = TextEditingController();
 
+  /// The page's scroll offset, published for scroll-triggered reveals: cells
+  /// below the fold deal themselves in as the shopper scrolls to them.
+  final ValueNotifier<double> _scrollPixels = ValueNotifier<double>(0);
+
   /// The term currently applied to the provider. Owned by the full-screen
   /// search, mirrored here so the field can show it.
   String _searchText = '';
@@ -69,12 +74,14 @@ class _ShopScreenState extends State<ShopScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollPixels.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 
   void _onScroll() {
+    _scrollPixels.value = _scrollController.position.pixels;
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 250) {
       final productProvider = Provider.of<ProductProvider>(
@@ -238,8 +245,9 @@ class _ShopScreenState extends State<ShopScreen> {
                           label: cat.name,
                           isSelected: isSelected,
                           onTap: () => setSheetState(
-                            () => stagedCategory =
-                                isSelected ? 'All Products' : cat.name,
+                            () => stagedCategory = isSelected
+                                ? 'All Products'
+                                : cat.name,
                           ),
                         );
                       }).toList(),
@@ -354,28 +362,31 @@ class _ShopScreenState extends State<ShopScreen> {
       // A fixed header above the scroll view, rather than a pinned sliver.
       // A pinned SliverPersistentHeader asserts whenever the remaining paint
       // extent drops below its minExtent, which happens on short result sets.
-      body: Column(
-        children: [
-          _buildStickyTop(productProvider),
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.accentGold,
-              backgroundColor: AppColors.linen,
-              onRefresh: _handleRefresh,
-              child: CustomScrollView(
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  // Result count + Sort / Filter
-                  SliverToBoxAdapter(
-                    child: _buildToolbar(productProvider, matchCount),
-                  ),
+      // The scope below publishes the scroll feed so grid cells reveal as the
+      // shopper reaches them.
+      body: ScrollVisibilityScope(
+        pixels: _scrollPixels,
+        child: Column(
+          children: [
+            _buildStickyTop(productProvider),
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.accentGold,
+                backgroundColor: AppColors.linen,
+                onRefresh: _handleRefresh,
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Result count + Sort / Filter
+                    SliverToBoxAdapter(
+                      child: _buildToolbar(productProvider, matchCount),
+                    ),
 
-                  // Content
-                  if (productProvider.isLoading)
-                    _buildSkeletonGrid()
-                  else if (hasError)
-                    ...[
+                    // Content
+                    if (productProvider.isLoading)
+                      _buildSkeletonGrid()
+                    else if (hasError) ...[
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: _buildErrorState(productProvider),
@@ -383,9 +394,7 @@ class _ShopScreenState extends State<ShopScreen> {
                       SliverToBoxAdapter(
                         child: SizedBox(height: NavBarClearance.of(context)),
                       ),
-                    ]
-                  else if (products.isEmpty)
-                    ...[
+                    ] else if (products.isEmpty) ...[
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: _buildEmptyState(productProvider),
@@ -399,14 +408,14 @@ class _ShopScreenState extends State<ShopScreen> {
                       SliverToBoxAdapter(
                         child: SizedBox(height: NavBarClearance.of(context)),
                       ),
-                    ]
-                  else
-                    _buildProductGrid(products),
-                ],
+                    ] else
+                      _buildProductGrid(products),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -516,8 +525,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   const SizedBox(width: AppSpacing.xs),
               itemBuilder: (context, index) {
                 final category = ClothingData.categories[index];
-                final isSelected =
-                    provider.selectedCategory == category.name;
+                final isSelected = provider.selectedCategory == category.name;
                 return AppChip(
                   label: category.name,
                   isSelected: isSelected,
@@ -777,8 +785,10 @@ class _ShopScreenState extends State<ShopScreen> {
               color: AppColors.textMuted,
             ),
             const SizedBox(height: AppSpacing.lg),
-            Text('No products match your filters',
-                style: AppTypography.titleMedium),
+            Text(
+              'No products match your filters',
+              style: AppTypography.titleMedium,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Try clearing your filters or search with another term.',

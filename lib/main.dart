@@ -54,6 +54,21 @@ class AlminaApp extends StatelessWidget {
           theme: AppTheme.light(context),
           darkTheme: AppTheme.dark(context),
           themeMode: settings.themeMode,
+          // Wide windows — desktop browsers, landscape tablets — hold the
+          // whole app to a phone-shaped column instead of letting every rail
+          // and the floating nav bar stretch wall to wall. The constraint
+          // only ever clamps, so anything at or below the cap lays out
+          // exactly as it always has; the gutters take the theme's own page
+          // colour, so dark mode frames itself too.
+          builder: (context, child) => ColoredBox(
+            color: Theme.of(context).scaffoldBackgroundColor,
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: child ?? const SizedBox.shrink(),
+              ),
+            ),
+          ),
           home: const SplashScreen(),
         ),
       ),

@@ -37,6 +37,17 @@ String _sentenceCase(String input) {
 
 /// Product card: imagery on a rotating tile colour, name below, a hang-tag
 /// price, and the colourway the model actually offers.
+/// Hero tag shared with the product detail screen, so a card's photograph
+/// flies into the gallery.
+///
+/// The tag lives with the widget that draws the hero: every surface that can
+/// open a product — a grid, a carousel, a related-products rail — imports this
+/// file anyway. One rule keeps it safe: the same product may appear at most
+/// once per screen under the same tag, so a screen that shows it in several
+/// places (the home page's spotlight and its rails) suffixes the tag per
+/// section instead.
+String productHeroTag(ProductModel product) => 'product-image-${product.slug}';
+
 class ProductCard extends StatelessWidget {
   final ProductModel product;
   final VoidCallback? onTap;
@@ -620,13 +631,17 @@ class _QuickAddButtonState extends State<_QuickAddButton>
   /// The glyph pops 1 → 1.25 → 1 on a spring, then spins a full turn.
   late final Animation<double> _pop = TweenSequence<double>([
     TweenSequenceItem(
-      tween: Tween(begin: 1.0, end: 1.25)
-          .chain(CurveTween(curve: Curves.easeOut)),
+      tween: Tween(
+        begin: 1.0,
+        end: 1.25,
+      ).chain(CurveTween(curve: Curves.easeOut)),
       weight: 30,
     ),
     TweenSequenceItem(
-      tween: Tween(begin: 1.25, end: 1.0)
-          .chain(CurveTween(curve: Curves.easeOutBack)),
+      tween: Tween(
+        begin: 1.25,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeOutBack)),
       weight: 70,
     ),
   ]).animate(_controller);
@@ -686,10 +701,7 @@ class _QuickAddButtonState extends State<_QuickAddButton>
                         ),
                       Transform.rotate(
                         angle: _controller.value * 6.28318,
-                        child: Transform.scale(
-                          scale: _pop.value,
-                          child: child,
-                        ),
+                        child: Transform.scale(scale: _pop.value, child: child),
                       ),
                     ],
                   ),
@@ -699,7 +711,9 @@ class _QuickAddButtonState extends State<_QuickAddButton>
                 height: 32,
                 width: 32,
                 decoration: BoxDecoration(
-                  color: widget.isEnabled ? AppColors.ink : AppColors.paperSunken,
+                  color: widget.isEnabled
+                      ? AppColors.ink
+                      : AppColors.paperSunken,
                   shape: BoxShape.circle,
                   border: widget.isEnabled
                       ? null
@@ -709,7 +723,9 @@ class _QuickAddButtonState extends State<_QuickAddButton>
                 child: Icon(
                   Icons.add_rounded,
                   size: 18,
-                  color: widget.isEnabled ? AppColors.paper : AppColors.textMuted,
+                  color: widget.isEnabled
+                      ? AppColors.paper
+                      : AppColors.textMuted,
                 ),
               ),
             ),

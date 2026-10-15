@@ -21,6 +21,7 @@ import '../../widgets/common/offline_banner.dart';
 import '../../widgets/common/pressable_scale.dart';
 import '../../widgets/common/reveal.dart';
 import '../../widgets/common/scroll_parallax.dart';
+import '../../widgets/common/scroll_visibility.dart';
 import '../../widgets/common/section_header.dart';
 import '../../widgets/common/staggered_cell.dart';
 import '../../widgets/common/stitch_divider.dart';
@@ -56,6 +57,19 @@ class _HomeScreenState extends State<HomeScreen> {
   static const double _lookbookHeight = 200;
   static const double _carouselItemWidth = 172;
   static const double _thumbHeight = 150;
+
+  /// The hero's arch, capped rather than left to resolve on its own.
+  ///
+  /// `AppRadius.arch` is a 999 pill: on a phone it resolves to half the
+  /// frame's width — the full doorway dome the design wants — but on a wide
+  /// or tall frame it grows as tall as the frame itself, and at a large
+  /// system text size the curve then sweeps down through the copy block and
+  /// cuts its first letters away. The cap sits above the phone's own radius,
+  /// so phones draw exactly the dome they always have, while wide frames and
+  /// large text sizes keep the curve clear of the text.
+  static const BorderRadius _heroArch = BorderRadius.vertical(
+    top: Radius.circular(240),
+  );
 
   /// How far the page scrolls before the top bar is fully condensed.
   static const double _condenseOver = 90;
@@ -115,10 +129,16 @@ class _HomeScreenState extends State<HomeScreen> {
     ]);
   }
 
-  void _openProduct(BuildContext context, ProductModel product) {
+  void _openProduct(
+    BuildContext context,
+    ProductModel product, {
+    String? heroTag,
+  }) {
     Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => ProductDetailScreen(product: product)),
+      MaterialPageRoute(
+        builder: (_) => ProductDetailScreen(product: product, heroTag: heroTag),
+      ),
     );
   }
 
@@ -169,86 +189,96 @@ class _HomeScreenState extends State<HomeScreen> {
       key: widget.scaffoldKey,
       backgroundColor: AppColors.linen,
       drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
-      body: RefreshIndicator(
-        color: AppColors.terracotta,
-        backgroundColor: AppColors.paper,
-        onRefresh: _handleRefresh,
-        // The page publishes its own offset, so the parallax and the top bar
-        // never have to reach into the scrollable's position.
-        child: NotificationListener<ScrollNotification>(
-          onNotification: _onScrollNotification,
-          child: CustomScrollView(
-            controller: _scrollController,
-            physics: const AlwaysScrollableScrollPhysics(),
-            slivers: [
-              // The top bar rides along with the scroll instead of leaving with
-              // the first flick, so the menu, wordmark and bag are always in
-              // reach.
-              SliverPersistentHeader(
-                pinned: true,
-                delegate: _HomeTopBarDelegate(
-                  statusBarInset: MediaQuery.paddingOf(context).top,
-                  child: _buildTopBar(),
+      // The page's scroll feed doubles as the visibility signal: everything
+      // below — reveals, sweeps, the Ken Burns loops — waits for its element
+      // to actually arrive on screen before it starts.
+      body: ScrollVisibilityScope(
+        pixels: _scrollOffset,
+        child: RefreshIndicator(
+          color: AppColors.terracotta,
+          backgroundColor: AppColors.paper,
+          onRefresh: _handleRefresh,
+          // The page publishes its own offset, so the parallax and the top bar
+          // never have to reach into the scrollable's position.
+          child: NotificationListener<ScrollNotification>(
+            onNotification: _onScrollNotification,
+            child: CustomScrollView(
+              controller: _scrollController,
+              physics: const AlwaysScrollableScrollPhysics(),
+              slivers: [
+                // The top bar rides along with the scroll instead of leaving with
+                // the first flick, so the menu, wordmark and bag are always in
+                // reach.
+                SliverPersistentHeader(
+                  pinned: true,
+                  delegate: _HomeTopBarDelegate(
+                    statusBarInset: MediaQuery.paddingOf(context).top,
+                    child: _buildTopBar(),
+                  ),
                 ),
-              ),
 
-              // Search sits just under the pinned bar and scrolls away.
-              SliverToBoxAdapter(child: _buildSearchPill()),
+                // Search sits just under the pinned bar and scrolls away.
+                SliverToBoxAdapter(child: _buildSearchPill()),
 
-              // Offline strip. Driven by the product load's own failure state —
-              // there is no connectivity plugin behind it.
-              SliverToBoxAdapter(
-                child: OfflineBanner(
-                  visible: hasLoadError,
-                  isRetrying: productProvider.isLoading,
-                  onRetry: _handleRefresh,
+                // Offline strip. Driven by the product load's own failure state —
+                // there is no connectivity plugin behind it.
+                SliverToBoxAdapter(
+                  child: OfflineBanner(
+                    visible: hasLoadError,
+                    isRetrying: productProvider.isLoading,
+                    onRetry: _handleRefresh,
+                  ),
                 ),
-              ),
 
-              // Hero
-              SliverToBoxAdapter(child: _buildHero()),
+                // Hero
+                SliverToBoxAdapter(child: _buildHero()),
 
-              // Featured spotlight — the one piece the edit is built around.
-              SliverToBoxAdapter(child: _buildFeatured(productProvider)),
+                // Featured spotlight — the one piece the edit is built around.
+                SliverToBoxAdapter(child: _buildFeatured(productProvider)),
 
-              // Departments
-              SliverToBoxAdapter(child: _buildDepartments()),
+                // Departments
+                SliverToBoxAdapter(child: _buildDepartments()),
 
-              // Best Sellers
-              SliverToBoxAdapter(
-                child: _buildProductSection(
-                  overline: 'CURATED ESSENTIALS',
-                  title: 'Best Sellers',
-                  actionLabel: 'View all',
-                  products: productProvider.bestSellers,
-                  isLoading: productProvider.isLoading,
-                  hasError: hasLoadError,
-                  onRetry: _handleRefresh,
+                // Best Sellers
+                SliverToBoxAdapter(
+                  child: _buildProductSection(
+                    overline: 'CURATED ESSENTIALS',
+                    title: 'Best Sellers',
+                    actionLabel: 'View all',
+                    products: productProvider.bestSellers,
+                    isLoading: productProvider.isLoading,
+                    hasError: hasLoadError,
+                    onRetry: _handleRefresh,
+                    heroTagSuffix: '-best',
+                  ),
                 ),
-              ),
 
-              // New in
-              SliverToBoxAdapter(
-                child: _buildProductSection(
-                  title: 'New in',
-                  actionLabel: 'See all',
-                  products: productProvider.newArrivals,
-                  isLoading: productProvider.isLoading,
-                  hasError: hasLoadError,
-                  onRetry: _handleRefresh,
+                // New in
+                SliverToBoxAdapter(
+                  child: _buildProductSection(
+                    title: 'New in',
+                    actionLabel: 'See all',
+                    products: productProvider.newArrivals,
+                    isLoading: productProvider.isLoading,
+                    hasError: hasLoadError,
+                    onRetry: _handleRefresh,
+                    heroTagSuffix: '-new',
+                  ),
                 ),
-              ),
 
-              // Lookbook
-              SliverToBoxAdapter(child: _buildLookbook()),
+                // Lookbook
+                SliverToBoxAdapter(child: _buildLookbook()),
 
-              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+                const SliverToBoxAdapter(
+                  child: SizedBox(height: AppSpacing.lg),
+                ),
 
-              // Keeps the floating nav bar from covering the last row.
-              SliverToBoxAdapter(
-                child: SizedBox(height: NavBarClearance.of(context)),
-              ),
-            ],
+                // Keeps the floating nav bar from covering the last row.
+                SliverToBoxAdapter(
+                  child: SizedBox(height: NavBarClearance.of(context)),
+                ),
+              ],
+            ),
           ),
         ),
       ),
@@ -365,7 +395,7 @@ class _HomeScreenState extends State<HomeScreen> {
             minHeight: (_heroHeight * textScale).clamp(425.0, 520.0),
           ),
           child: ClipRRect(
-            borderRadius: AppRadius.arch,
+            borderRadius: _heroArch,
             child: Stack(
               fit: StackFit.passthrough,
               children: [
@@ -523,6 +553,9 @@ class _HomeScreenState extends State<HomeScreen> {
     // in either case the gap simply closes up.
     if (products.isEmpty) return const SizedBox.shrink();
     final product = products.first;
+    // The spotlight and the Best Sellers rail both show this piece, so the
+    // spotlight flies under a tag of its own.
+    final heroTag = '${productHeroTag(product)}-featured';
 
     return Padding(
       padding: const EdgeInsets.only(top: AppSpacing.xl),
@@ -553,8 +586,9 @@ class _HomeScreenState extends State<HomeScreen> {
               scale: 0.97,
               child: _FeaturedCard(
                 product: product,
+                heroTag: heroTag,
                 scrollOffset: _scrollOffset,
-                onTap: () => _openProduct(context, product),
+                onTap: () => _openProduct(context, product, heroTag: heroTag),
               ),
             ),
           ),
@@ -668,6 +702,10 @@ class _HomeScreenState extends State<HomeScreen> {
     String? actionLabel,
     bool hasError = false,
     Future<void> Function()? onRetry,
+
+    /// Suffix this rail's hero tags carry, so the same piece can sit in the
+    /// spotlight and in a rail below it without two live heroes sharing a tag.
+    String heroTagSuffix = '',
   }) {
     // Nothing to show and nothing loading: either the load failed, in which
     // case the section says so and offers a retry, or there is genuinely
@@ -722,6 +760,9 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 14),
                   itemBuilder: (context, index) {
                     final product = products[index];
+                    // One hero tag per rail: the photograph flies into the
+                    // gallery under the tag it was opened with.
+                    final tag = '${productHeroTag(product)}$heroTagSuffix';
                     // Dealt in from the right, one card behind the last, and
                     // each settling down from a touch smaller than its frame.
                     return StaggeredCell(
@@ -734,7 +775,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         width: _carouselItemWidth,
                         child: ProductCard(
                           product: product,
-                          onTap: () => _openProduct(context, product),
+                          heroTag: tag,
+                          onTap: () =>
+                              _openProduct(context, product, heroTag: tag),
                         ),
                       ),
                     );
@@ -1371,12 +1414,17 @@ class _FeaturedCard extends StatelessWidget {
 
   final ProductModel product;
 
+  /// The tag this card's photograph flies under; must be the tag the detail
+  /// screen is opened with, or the flight has nothing to match.
+  final String heroTag;
+
   /// The page's scroll offset, for the drift.
   final ValueNotifier<double> scrollOffset;
   final VoidCallback onTap;
 
   const _FeaturedCard({
     required this.product,
+    required this.heroTag,
     required this.scrollOffset,
     required this.onTap,
   });
@@ -1404,20 +1452,26 @@ class _FeaturedCard extends StatelessWidget {
               alignment: Alignment.bottomCenter,
               children: [
                 Positioned.fill(
-                  child: ScrollParallax(
-                    offset: scrollOffset,
-                    speed: 0.14,
-                    // No fade: the card sits below the hero, so a page-based
-                    // fade would wash the photograph out long before the card
-                    // ever reached the middle of the screen.
-                    overscan: true,
-                    child: KenBurns(
-                      from: 1.02,
-                      to: 1.12,
-                      drift: const Offset(0, -6),
-                      child: ArchImage(
-                        imageUrl: product.mainImage,
-                        borderRadius: _arch,
+                  // The whole frame is the flight: the photograph — parallax,
+                  // breath and arch together — lifts out of the card and lands
+                  // in the detail gallery, and back again on pop.
+                  child: Hero(
+                    tag: heroTag,
+                    child: ScrollParallax(
+                      offset: scrollOffset,
+                      speed: 0.14,
+                      // No fade: the card sits below the hero, so a page-based
+                      // fade would wash the photograph out long before the card
+                      // ever reached the middle of the screen.
+                      overscan: true,
+                      child: KenBurns(
+                        from: 1.02,
+                        to: 1.12,
+                        drift: const Offset(0, -6),
+                        child: ArchImage(
+                          imageUrl: product.mainImage,
+                          borderRadius: _arch,
+                        ),
                       ),
                     ),
                   ),

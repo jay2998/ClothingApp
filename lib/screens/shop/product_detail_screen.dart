@@ -35,9 +35,6 @@ import '../auth/login_screen.dart';
 import '../cart/cart_screen.dart';
 import '../checkout/checkout_screen.dart';
 
-/// Hero tag shared with [ProductCard] so the grid image flies into the gallery.
-String productHeroTag(ProductModel product) => 'product-image-${product.slug}';
-
 class ProductDetailScreen extends StatefulWidget {
   final ProductModel product;
   final String? heroTag;
@@ -450,42 +447,102 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                 ),
                 TableRow(
                   children: [
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('XS')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('34-36"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('28-30"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('27"')),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('XS'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('34-36"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('28-30"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('27"'),
+                    ),
                   ],
                 ),
                 TableRow(
                   children: [
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('S')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('36-38"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('30-32"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('28"')),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('S'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('36-38"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('30-32"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('28"'),
+                    ),
                   ],
                 ),
                 TableRow(
                   children: [
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('M')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('38-40"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('32-34"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('29"')),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('M'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('38-40"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('32-34"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('29"'),
+                    ),
                   ],
                 ),
                 TableRow(
                   children: [
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('L')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('41-43"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('35-37"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('30"')),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('L'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('41-43"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('35-37"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('30"'),
+                    ),
                   ],
                 ),
                 TableRow(
                   children: [
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('XL')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('44-46"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('38-40"')),
-                    Padding(padding: EdgeInsets.all(AppSpacing.xs), child: Text('31"')),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('XL'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('44-46"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('38-40"'),
+                    ),
+                    Padding(
+                      padding: EdgeInsets.all(AppSpacing.xs),
+                      child: Text('31"'),
+                    ),
                   ],
                 ),
               ],
@@ -875,8 +932,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
           ],
         ),
 
-// Rating, only when the model carries reviews
-if (_product.reviewCount > 0) ...[
+        // Rating, only when the model carries reviews
+        if (_product.reviewCount > 0) ...[
           const SizedBox(height: AppSpacing.sm),
           // Stars, score and count wrap as one unit: pinned to a single row
           // the count was the first thing pushed off the edge at 1.5x+.
@@ -902,8 +959,8 @@ if (_product.reviewCount > 0) ...[
           ),
         ],
 
-// Colourways, only when the model offers them
-if (_product.colors.isNotEmpty) ...[
+        // Colourways, only when the model offers them
+        if (_product.colors.isNotEmpty) ...[
           const SizedBox(height: AppSpacing.md),
           Text('Color', style: AppTypography.caption),
           const SizedBox(height: AppSpacing.xs),
@@ -1081,10 +1138,7 @@ if (_product.colors.isNotEmpty) ...[
 
     return _CollapsibleSection(
       title: 'Shipping & returns',
-      child: Text(
-        freeShippingCopyFor(cart),
-        style: AppTypography.bodyMedium,
-      ),
+      child: Text(freeShippingCopyFor(cart), style: AppTypography.bodyMedium),
     );
   }
 
@@ -1184,16 +1238,23 @@ if (_product.colors.isNotEmpty) ...[
                     const SizedBox(width: AppSpacing.sm),
                 itemBuilder: (context, index) {
                   final product = related[index];
+                  // The rail carries its own heroes, tagged the plain way:
+                  // `_relatedProducts` excludes the piece on screen, so the
+                  // gallery's tag and every card's tag stay distinct.
+                  final tag = productHeroTag(product);
                   return SizedBox(
                     width: 172,
                     child: ProductCard(
                       product: product,
+                      heroTag: tag,
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (_) =>
-                                ProductDetailScreen(product: product),
+                            builder: (_) => ProductDetailScreen(
+                              product: product,
+                              heroTag: tag,
+                            ),
                           ),
                         );
                       },

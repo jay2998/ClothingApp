@@ -49,16 +49,20 @@ class TrendingCarousel extends StatelessWidget {
                 ),
                 child: ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
                   itemCount: products.length,
                   separatorBuilder: (context, index) =>
                       const SizedBox(width: AppSpacing.sm),
                   itemBuilder: (context, index) {
                     final product = products[index];
+                    final tag = productHeroTag(product);
                     return SizedBox(
                       width: 172,
                       child: ProductCard(
                         product: product,
+                        heroTag: tag,
                         onTap: () => onOpen(product),
                       ),
                     );
