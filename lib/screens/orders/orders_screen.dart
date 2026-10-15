@@ -2,6 +2,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
@@ -61,8 +62,7 @@ class OrdersScreen extends StatelessWidget {
         body: EmptyState(
           illustration: const FoldedGarmentEmpty(),
           title: 'Sign in to view orders',
-          message:
-              'Access your order history, receipts and real-time courier tracking.',
+          message: 'Access your order history, receipts and real-time courier tracking.',
           actionLabel: 'Sign in',
           onAction: () {
             Navigator.push(
@@ -92,21 +92,21 @@ class OrdersScreen extends StatelessWidget {
         child: orderProvider.isLoading
             ? _buildSkeletonList()
             : orderProvider.loadError != OrderLoadError.none ||
-                    orderProvider.errorMessage != null
-                ? _buildErrorState(context, orderProvider)
-                : orders.isEmpty
-                    ? _buildEmptyState(context)
-                    : ListView.separated(
-                        physics: const AlwaysScrollableScrollPhysics(),
-                        padding: const EdgeInsets.all(AppSpacing.md),
-                        itemCount: orders.length,
-                        separatorBuilder: (context, index) =>
-                            const SizedBox(height: AppSpacing.sm),
-                        itemBuilder: (context, index) {
-                          final order = orders[index];
-                          return _buildOrderCard(context, order);
-                        },
-                      ),
+                  orderProvider.errorMessage != null
+            ? _buildErrorState(context, orderProvider)
+            : orders.isEmpty
+            ? _buildEmptyState(context)
+            : ListView.separated(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.all(AppSpacing.md),
+                itemCount: orders.length,
+                separatorBuilder: (context, index) =>
+                    const SizedBox(height: AppSpacing.sm),
+                itemBuilder: (context, index) {
+                  final order = orders[index];
+                  return _buildOrderCard(context, order);
+                },
+              ),
       ),
     );
   }
@@ -117,7 +117,8 @@ class OrdersScreen extends StatelessWidget {
       physics: const AlwaysScrollableScrollPhysics(),
       padding: const EdgeInsets.all(AppSpacing.md),
       itemCount: 4,
-      separatorBuilder: (context, index) => const SizedBox(height: AppSpacing.sm),
+      separatorBuilder: (context, index) =>
+          const SizedBox(height: AppSpacing.sm),
       itemBuilder: (context, index) => Container(
         key: ValueKey('order-skeleton-card-$index'),
         padding: const EdgeInsets.all(AppSpacing.md),
@@ -189,14 +190,17 @@ class OrdersScreen extends StatelessWidget {
         SliverFillRemaining(
           hasScrollBody: false,
           child: EmptyState(
-            illustration:
-                isNetwork ? const CloudOfflineEmpty() : const ParcelSnagEmpty(),
-            title: isNetwork ? "You're offline" : 'Something went wrong on our side',
+            illustration: isNetwork
+                ? const CloudOfflineEmpty()
+                : const ParcelSnagEmpty(),
+            title: isNetwork
+                ? "You're offline"
+                : 'Something went wrong on our side',
             message: isNetwork
                 ? "We couldn't reach our servers to load your orders. "
-                    'Check your connection and try again.'
+                      'Check your connection and try again.'
                 : "We couldn't load your order history. "
-                    'Please try again in a moment.',
+                      'Please try again in a moment.',
             actionLabel: 'Retry',
             onAction: () => provider.fetchOrders(),
             secondaryLabel: isNetwork ? null : 'Contact support',
@@ -253,10 +257,7 @@ class OrdersScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(width: AppSpacing.xs),
-                  _StatusPill(
-                    label: order.status,
-                    color: statusColor,
-                  ),
+                  _StatusPill(label: order.status, color: statusColor),
                 ],
               ),
               const SizedBox(height: 6),
@@ -326,8 +327,7 @@ class OrdersScreen extends StatelessWidget {
           child: EmptyState(
             illustration: const FoldedGarmentEmpty(),
             title: 'No orders yet',
-            message:
-                'When you place an order it will appear here with live tracking.',
+            message: 'When you place an order it will appear here with live tracking.',
             actionLabel: onBrowseCollection == null ? null : 'Start shopping',
             onAction: onBrowseCollection,
           ),
@@ -416,6 +416,9 @@ class _Thumb extends StatelessWidget {
             width: 46,
             height: 46,
             fit: BoxFit.cover,
+            // A 46px thumbnail in a list of them — decoded at thumbnail size,
+            // not at the size the photograph was uploaded.
+            memCacheWidth: 138,
             errorWidget: (context, url, error) => fallback,
           )
         : fallback;

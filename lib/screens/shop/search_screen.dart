@@ -106,8 +106,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (term.isEmpty) return;
 
     _remember(term);
-    Provider.of<ProductProvider>(context, listen: false)
-        .setSearchQuery(term);
+    Provider.of<ProductProvider>(context, listen: false).setSearchQuery(term);
     Navigator.pop(context, term);
   }
 
@@ -115,9 +114,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _remember(_query);
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ProductDetailScreen(product: product),
-      ),
+      MaterialPageRoute(builder: (_) => ProductDetailScreen(product: product)),
     );
   }
 
@@ -164,9 +161,7 @@ class _SearchScreenState extends State<SearchScreen> {
         textInputAction: TextInputAction.search,
         onChanged: _onChanged,
         onSubmitted: (_) => _apply(),
-        style: AppTypography.bodyMedium.copyWith(
-          color: AppColors.textPrimary,
-        ),
+        style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
         decoration: InputDecoration(
           hintText: 'Search Almina',
           hintStyle: AppTypography.bodyMedium.copyWith(
@@ -191,9 +186,7 @@ class _SearchScreenState extends State<SearchScreen> {
           filled: true,
           fillColor: AppColors.surface,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.sm,
-          ),
+          contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           border: OutlineInputBorder(
             borderRadius: AppRadius.medium,
             borderSide: const BorderSide(color: AppColors.border),
@@ -204,10 +197,7 @@ class _SearchScreenState extends State<SearchScreen> {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: AppRadius.medium,
-            borderSide: const BorderSide(
-              color: AppColors.primary,
-              width: 1.2,
-            ),
+            borderSide: const BorderSide(color: AppColors.primary, width: 1.2),
           ),
         ),
       ),
@@ -233,10 +223,7 @@ class _SearchScreenState extends State<SearchScreen> {
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       children: [
         if (_recent.isNotEmpty) ...[
-          _sectionHeader(
-            'Recent',
-            onClear: () => setState(_recent.clear),
-          ),
+          _sectionHeader('Recent', onClear: () => setState(_recent.clear)),
           for (final term in _recent) _buildRecentRow(context, term),
           const SizedBox(height: AppSpacing.md),
         ],
@@ -395,9 +382,10 @@ class _SearchScreenState extends State<SearchScreen> {
                 child: CachedNetworkImage(
                   imageUrl: product.mainImage,
                   fit: BoxFit.cover,
-                  placeholder: (context, url) => const ColoredBox(
-                    color: AppColors.paperDeep,
-                  ),
+                  // 54px in the result row.
+                  memCacheWidth: 162,
+                  placeholder: (context, url) =>
+                      const ColoredBox(color: AppColors.paperDeep),
                   errorWidget: (context, url, error) => const ColoredBox(
                     color: AppColors.paperDeep,
                     child: Icon(

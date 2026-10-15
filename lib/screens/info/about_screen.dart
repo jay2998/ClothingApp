@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
@@ -20,7 +21,9 @@ class AboutScreen extends StatelessWidget {
     // Only figures the CMS actually sent are shown. The model fills absent
     // fields with placeholders, and a placeholder is not a statistic.
     final stats = cms.aboutStats
-        .where((stat) => stat.stat.trim().isNotEmpty && stat.label.trim().isNotEmpty)
+        .where(
+          (stat) => stat.stat.trim().isNotEmpty && stat.label.trim().isNotEmpty,
+        )
         .toList();
     // The partners section is the same story: it arrives with a built-in
     // "4.9/5 · Trusted by 1k+ customers", which is a claim rather than data,
@@ -59,7 +62,11 @@ class AboutScreen extends StatelessWidget {
                 child: CachedNetworkImage(
                   imageUrl: story.resolvedImage,
                   fit: BoxFit.cover,
-                  errorWidget: (context, error, stackTrace) => Container(color: AppColors.surface),
+                  // Full column width and 200 tall — a screenful, never the
+                  // whole uploaded file. Never upscales a smaller source.
+                  memCacheWidth: 1280,
+                  errorWidget: (context, error, stackTrace) =>
+                      Container(color: AppColors.surface),
                 ),
               ),
               const SizedBox(height: 18),
@@ -219,7 +226,11 @@ class AboutScreen extends StatelessWidget {
     return trimmed;
   }
 
-  Widget _pillarCard({required String title, required String description, required IconData icon}) {
+  Widget _pillarCard({
+    required String title,
+    required String description,
+    required IconData icon,
+  }) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
@@ -243,7 +254,10 @@ class AboutScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTypography.headingSmall.copyWith(fontSize: 15)),
+                Text(
+                  title,
+                  style: AppTypography.headingSmall.copyWith(fontSize: 15),
+                ),
                 const SizedBox(height: 6),
                 Text(description, style: AppTypography.bodyMedium),
               ],

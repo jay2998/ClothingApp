@@ -797,6 +797,8 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                     child: CachedNetworkImage(
                       imageUrl: product.mainImage,
                       fit: BoxFit.cover,
+                      // 56px in the quick-add sheet.
+                      memCacheWidth: 168,
                       errorWidget: (context, url, error) => Container(
                         color: AppColors.paperDeep,
                         child: const Icon(

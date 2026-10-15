@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
@@ -55,16 +56,10 @@ class CartItemTile extends StatelessWidget {
           children: [
             Text(
               'Remove',
-              style: AppTypography.buttonSmall.copyWith(
-                color: AppColors.error,
-              ),
+              style: AppTypography.buttonSmall.copyWith(color: AppColors.error),
             ),
             const SizedBox(width: AppSpacing.xs),
-            const Icon(
-              Icons.delete_outline,
-              color: AppColors.error,
-              size: 20,
-            ),
+            const Icon(Icons.delete_outline, color: AppColors.error, size: 20),
           ],
         ),
       ),
@@ -95,6 +90,8 @@ class CartItemTile extends StatelessWidget {
                 child: CachedNetworkImage(
                   imageUrl: item.resolvedImage,
                   fit: BoxFit.cover,
+                  // 84px in the bag line — a thumbnail, not a hero.
+                  memCacheWidth: 252,
                   placeholder: (context, url) => const ShimmerBox(
                     width: double.infinity,
                     height: double.infinity,
@@ -162,10 +159,12 @@ class CartItemTile extends StatelessWidget {
                 // Stepper + line total
                 Row(
                   children: [
-                    Flexible(child: _QuantityStepper(
-                      quantity: item.quantity,
-                      onChanged: (q) => onQuantityChanged(q),
-                    )),
+                    Flexible(
+                      child: _QuantityStepper(
+                        quantity: item.quantity,
+                        onChanged: (q) => onQuantityChanged(q),
+                      ),
+                    ),
                     const SizedBox(width: AppSpacing.xxs),
                     Flexible(
                       child: Text(
@@ -201,10 +200,7 @@ class _MetaTag extends StatelessWidget {
         color: AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(6),
       ),
-      child: Text(
-        label,
-        style: AppTypography.caption.copyWith(fontSize: 11),
-      ),
+      child: Text(label, style: AppTypography.caption.copyWith(fontSize: 11)),
     );
   }
 }

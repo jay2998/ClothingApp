@@ -239,6 +239,9 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                         child: CachedNetworkImage(
                                           imageUrl: it.resolvedImage,
                                           fit: BoxFit.cover,
+                                          // A 40px row swatch must not hold
+                                          // the full-size photograph.
+                                          memCacheWidth: 120,
                                           errorWidget:
                                               (context, error, stackTrace) =>
                                                   const Icon(

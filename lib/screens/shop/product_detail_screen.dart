@@ -715,6 +715,9 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                     fit: BoxFit.cover,
                     width: double.infinity,
                     height: double.infinity,
+                    // The frame is one screen; the source need not be the
+                    // whole of the photograph it is scaled down into.
+                    memCacheWidth: 1600,
                     placeholder: (context, url) => const ShimmerLoading(
                       child: ShimmerBox(
                         borderRadius: 0,
@@ -1650,6 +1653,9 @@ class _ZoomViewerState extends State<_ZoomViewer> {
                   child: CachedNetworkImage(
                     imageUrl: widget.images[index],
                     fit: BoxFit.contain,
+                    // One screen at up to 4x zoom still cannot show more than
+                    // this; the source need not be held in full.
+                    memCacheWidth: 1600,
                     errorWidget: (context, url, error) => const Icon(
                       Icons.checkroom,
                       size: 48,

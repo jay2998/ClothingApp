@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'core/constants/app_layout.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
 import 'providers/auth_provider.dart';
@@ -59,12 +60,15 @@ class AlminaApp extends StatelessWidget {
           // and the floating nav bar stretch wall to wall. The constraint
           // only ever clamps, so anything at or below the cap lays out
           // exactly as it always has; the gutters take the theme's own page
-          // colour, so dark mode frames itself too.
+          // colour, so dark mode frames itself too. [AppLayout.contentMaxWidth]
+          // is the same figure full-bleed imagery measures its decode against.
           builder: (context, child) => ColoredBox(
             color: Theme.of(context).scaffoldBackgroundColor,
             child: Center(
               child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 720),
+                constraints: const BoxConstraints(
+                  maxWidth: AppLayout.contentMaxWidth,
+                ),
                 child: child ?? const SizedBox.shrink(),
               ),
             ),

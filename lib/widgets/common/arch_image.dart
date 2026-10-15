@@ -1,7 +1,10 @@
+import 'dart:math' as math;
+
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:flutter/material.dart';
 
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_layout.dart';
 import '../../core/constants/app_radius.dart';
 import 'shimmer_loading.dart';
 
@@ -49,23 +52,39 @@ class ArchImage extends StatelessWidget {
       ),
     );
 
+    // Decode at the size the frame is drawn at, not at the size the file was
+    // uploaded: a 156px tile must not hold a 13MB bitmap, and a full-width
+    // hero need not hold the whole of a 2200px photograph either. A width the
+    // caller names wins; an image that fills its frame is measured as a
+    // screenful of the column the window builder caps every page at, however
+    // large the window grows. (`ResizeImage` never upscales a smaller source,
+    // so a generous budget costs no quality — only memory.)
+    final double screenWidth = MediaQuery.sizeOf(context).width;
+    final double frameWidth = (width != null && width!.isFinite)
+        ? width!
+        : (screenWidth.isFinite
+              ? math.min(screenWidth, AppLayout.contentMaxWidth)
+              : 0.0);
+    final double dpr = MediaQuery.devicePixelRatioOf(context);
+    final int? decodeWidth = frameWidth > 0 && dpr > 0 && dpr.isFinite
+        ? (frameWidth * dpr).round()
+        : null;
+
     // A bundled asset is read locally, so it cannot stall; a remote one goes
-    // through the cache, and is decoded at the size it is drawn rather than
-    // the size it was uploaded — a 156px tile must not hold a 13MB bitmap.
+    // through the cache.
     final Widget image = imageUrl.startsWith('assets/')
         ? Image.asset(
             imageUrl,
             fit: fit,
             alignment: alignment,
+            cacheWidth: decodeWidth,
             errorBuilder: (context, error, stack) => errorFallback(),
           )
         : CachedNetworkImage(
             imageUrl: imageUrl,
             fit: fit,
             alignment: alignment,
-            memCacheWidth: width == null
-                ? null
-                : (width! * MediaQuery.devicePixelRatioOf(context)).round(),
+            memCacheWidth: decodeWidth,
             placeholder: (context, url) =>
                 const ShimmerLoading(child: _FillBox()),
             errorWidget: (context, url, error) => errorFallback(),

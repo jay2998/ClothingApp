@@ -3,6 +3,7 @@ import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:url_launcher/url_launcher.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
@@ -66,10 +67,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 child: AppLoadingLine(color: AppColors.primary),
               ),
               const SizedBox(height: AppSpacing.md),
-              Text(
-                'Loading your order',
-                style: AppTypography.caption,
-              ),
+              Text('Loading your order', style: AppTypography.caption),
             ],
           ),
         ),
@@ -80,10 +78,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (order == null) {
       return Scaffold(
         backgroundColor: AppColors.linen,
-        appBar: const AlminaAppBar(
-          showLogo: false,
-          showBackButton: true,
-        ),
+        appBar: const AlminaAppBar(showLogo: false, showBackButton: true),
         body: const Center(child: Text('Order not found.')),
       );
     }
@@ -106,238 +101,296 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.all(20),
           child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text('Placed on $formattedDate', style: AppTypography.bodySmall),
-            const SizedBox(height: AppSpacing.lg),
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text('Placed on $formattedDate', style: AppTypography.bodySmall),
+              const SizedBox(height: AppSpacing.lg),
 
-            // Status Progress Bar
-            if (isCancelled)
-              Container(
-                padding: const EdgeInsets.all(AppSpacing.md),
-                decoration: BoxDecoration(
-                  color: AppColors.errorBg,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.error.withValues(alpha: 0.2)),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(Icons.cancel_outlined, color: AppColors.error, size: 24),
-                    const SizedBox(width: AppSpacing.sm),
-                    Expanded(
-                      child: Text(
-                        'This order has been cancelled.',
-                        style: AppTypography.bodyMedium.copyWith(color: AppColors.error, fontWeight: FontWeight.w600),
-                      ),
+              // Status Progress Bar
+              if (isCancelled)
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.errorBg,
+                    borderRadius: BorderRadius.circular(14),
+                    border: Border.all(
+                      color: AppColors.error.withValues(alpha: 0.2),
                     ),
-                  ],
+                  ),
+                  child: Row(
+                    children: [
+                      const Icon(
+                        Icons.cancel_outlined,
+                        color: AppColors.error,
+                        size: 24,
+                      ),
+                      const SizedBox(width: AppSpacing.sm),
+                      Expanded(
+                        child: Text(
+                          'This order has been cancelled.',
+                          style: AppTypography.bodyMedium.copyWith(
+                            color: AppColors.error,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                )
+              else
+                OrderStatusTimeline(
+                  status: order.status,
+                  confirmedAt: order.confirmedAt,
+                  shippedAt: order.shippedAt,
+                  deliveredAt: order.deliveredAt,
                 ),
-              )
-            else
-              OrderStatusTimeline(
-                status: order.status,
-                confirmedAt: order.confirmedAt,
-                shippedAt: order.shippedAt,
-                deliveredAt: order.deliveredAt,
-              ),
 
-            const SizedBox(height: AppSpacing.lg),
+              const SizedBox(height: AppSpacing.lg),
 
-            // Courier Tracking Action
-            if (order.shipment != null && order.shipment!.trackingNumber != null) ...[
+              // Courier Tracking Action
+              if (order.shipment != null &&
+                  order.shipment!.trackingNumber != null) ...[
+                Container(
+                  padding: const EdgeInsets.all(AppSpacing.md),
+                  decoration: BoxDecoration(
+                    color: AppColors.surface,
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
+                    border: Border.all(
+                      color: AppColors.terracotta.withValues(alpha: 0.3),
+                    ),
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Row(
+                        children: [
+                          const Icon(
+                            Icons.local_shipping_outlined,
+                            color: AppColors.terracotta,
+                            size: 20,
+                          ),
+                          const SizedBox(width: AppSpacing.xs),
+                          Text(
+                            'Courier: ${order.shipment!.courier ?? "Express Rider"}',
+                            style: AppTypography.headingSmall.copyWith(
+                              fontSize: 14,
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: AppSpacing.xxs),
+                      Text(
+                        'Tracking Number: ${order.shipment!.trackingNumber}',
+                        style: AppTypography.bodySmall.copyWith(
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      if (order.shipment!.trackingUrl != null) ...[
+                        const SizedBox(height: 10),
+                        ElevatedButton.icon(
+                          onPressed: () async {
+                            final uri = Uri.parse(order.shipment!.trackingUrl!);
+                            if (await canLaunchUrl(uri)) launchUrl(uri);
+                          },
+                          icon: const Icon(Icons.open_in_new_rounded, size: 16),
+                          label: const Text('Track Courier Parcel'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: AppColors.primary,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(20),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+              const SizedBox(height: AppSpacing.md),
+              const StitchDivider(),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Order Items
+              Text('Items in Order', style: AppTypography.titleLarge),
+              const SizedBox(height: AppSpacing.sm),
               Container(
                 padding: const EdgeInsets.all(AppSpacing.md),
                 decoration: BoxDecoration(
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.lg),
-                  border: Border.all(color: AppColors.terracotta.withValues(alpha: 0.3)),
+                  border: Border.all(color: AppColors.borderLight),
+                ),
+                child: ListView.separated(
+                  shrinkWrap: true,
+                  physics: const NeverScrollableScrollPhysics(),
+                  itemCount: order.items.length,
+                  separatorBuilder: (context, index) =>
+                      const Divider(height: 20, color: AppColors.border),
+                  itemBuilder: (context, index) {
+                    final item = order.items[index];
+                    return Row(
+                      children: [
+                        ClipRRect(
+                          borderRadius: BorderRadius.circular(AppRadius.sm),
+                          child: Container(
+                            height: 54,
+                            width: 48,
+                            color: Colors.white,
+                            child: CachedNetworkImage(
+                              imageUrl: item.resolvedImage,
+                              fit: BoxFit.cover,
+                              // 48px in the row, so a thumbnail-sized decode.
+                              memCacheWidth: 144,
+                              errorWidget: (context, error, stackTrace) =>
+                                  const Icon(
+                                    Icons.broken_image_outlined,
+                                    size: 20,
+                                  ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: AppSpacing.sm),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                item.title,
+                                style: AppTypography.headingSmall.copyWith(
+                                  fontSize: 13,
+                                ),
+                              ),
+                              Text(
+                                'Quantity: ${item.quantity}',
+                                style: AppTypography.bodySmall,
+                              ),
+                            ],
+                          ),
+                        ),
+                        Text(
+                          CurrencyFormatter.format(item.itemTotal),
+                          style: AppTypography.price.copyWith(fontSize: 14),
+                        ),
+                      ],
+                    );
+                  },
+                ),
+              ),
+
+              const SizedBox(height: AppSpacing.lg),
+
+              // Shipping Address & Payment Summary
+              Container(
+                padding: const EdgeInsets.all(AppSpacing.md),
+                decoration: BoxDecoration(
+                  color: AppColors.surface,
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
+                  border: Border.all(color: AppColors.borderLight),
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Row(
-                      children: [
-                        const Icon(Icons.local_shipping_outlined, color: AppColors.terracotta, size: 20),
-                        const SizedBox(width: AppSpacing.xs),
-                        Text(
-                          'Courier: ${order.shipment!.courier ?? "Express Rider"}',
-                          style: AppTypography.headingSmall.copyWith(fontSize: 14),
+                    Text(
+                      'Delivery Address',
+                      style: AppTypography.headingSmall.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 6),
+                    if (order.address != null) ...[
+                      Text(
+                        order.address!.fullName,
+                        style: AppTypography.bodyMedium.copyWith(
+                          fontWeight: FontWeight.w600,
                         ),
-                      ],
+                      ),
+                      Text(
+                        order.address!.phone,
+                        style: AppTypography.bodySmall,
+                      ),
+                      Text(
+                        '${order.address!.street}, ${order.address!.city} ${order.address!.postalCode}',
+                        style: AppTypography.bodySmall,
+                      ),
+                      Text(
+                        order.address!.country,
+                        style: AppTypography.bodySmall,
+                      ),
+                    ] else
+                      Text('Standard Shipping', style: AppTypography.bodySmall),
+
+                    const Divider(height: 24, color: AppColors.border),
+
+                    Text(
+                      'Payment Method',
+                      style: AppTypography.headingSmall.copyWith(fontSize: 14),
                     ),
                     const SizedBox(height: AppSpacing.xxs),
                     Text(
-                      'Tracking Number: ${order.shipment!.trackingNumber}',
-                      style: AppTypography.bodySmall.copyWith(fontWeight: FontWeight.w600),
+                      order.paymentMethod == 'cod'
+                          ? 'Cash on Delivery (COD)'
+                          : 'JazzCash Mobile Wallet',
+                      style: AppTypography.bodySmall,
                     ),
-                    if (order.shipment!.trackingUrl != null) ...[
-                      const SizedBox(height: 10),
-                      ElevatedButton.icon(
-                        onPressed: () async {
-                          final uri = Uri.parse(order.shipment!.trackingUrl!);
-                          if (await canLaunchUrl(uri)) launchUrl(uri);
-                        },
-                        icon: const Icon(Icons.open_in_new_rounded, size: 16),
-                        label: const Text('Track Courier Parcel'),
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: AppColors.primary,
-                          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
-                        ),
+
+                    const Divider(height: 24, color: AppColors.border),
+
+                    Text(
+                      'Payment Summary',
+                      style: AppTypography.headingSmall.copyWith(fontSize: 14),
+                    ),
+                    const SizedBox(height: 10),
+
+                    // Each line is a value the order itself carries, so the
+                    // figures a shopper sees here are the ones that were
+                    // charged: subtotal, what was taken off, shipping, then the
+                    // total. A server-side delivery charge that the bag never
+                    // showed is visible on its own line for exactly that reason.
+                    _summaryLine(
+                      'Subtotal',
+                      CurrencyFormatter.format(order.subtotal),
+                    ),
+                    if (order.discount > 0)
+                      _summaryLine(
+                        'Discount',
+                        '-${CurrencyFormatter.format(order.discount)}',
+                        valueColor: AppColors.success,
                       ),
-                    ],
+                    _summaryLine(
+                      'Shipping',
+                      CurrencyFormatter.format(order.shippingFee),
+                    ),
+                    const Divider(height: 16, color: AppColors.borderLight),
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text('Total Paid', style: AppTypography.headingSmall),
+                        Text(
+                          CurrencyFormatter.format(order.total),
+                          style: AppTypography.displayMedium.copyWith(
+                            fontSize: 18,
+                          ),
+                        ),
+                      ],
+                    ),
                   ],
                 ),
               ),
+              const SizedBox(height: 30),
             ],
-            const SizedBox(height: AppSpacing.md),
-            const StitchDivider(),
-            const SizedBox(height: AppSpacing.lg),
-
-            // Order Items
-            Text('Items in Order', style: AppTypography.titleLarge),
-            const SizedBox(height: AppSpacing.sm),
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: ListView.separated(
-                shrinkWrap: true,
-                physics: const NeverScrollableScrollPhysics(),
-                itemCount: order.items.length,
-                separatorBuilder: (context, index) => const Divider(height: 20, color: AppColors.border),
-                itemBuilder: (context, index) {
-                  final item = order.items[index];
-                  return Row(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(AppRadius.sm),
-                        child: Container(
-                          height: 54,
-                          width: 48,
-                          color: Colors.white,
-                          child: CachedNetworkImage(
-                            imageUrl: item.resolvedImage,
-                            fit: BoxFit.cover,
-                            errorWidget: (context, error, stackTrace) => const Icon(Icons.broken_image_outlined, size: 20),
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: AppSpacing.sm),
-                      Expanded(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            Text(item.title, style: AppTypography.headingSmall.copyWith(fontSize: 13)),
-                            Text('Quantity: ${item.quantity}', style: AppTypography.bodySmall),
-                          ],
-                        ),
-                      ),
-                      Text(
-                        CurrencyFormatter.format(item.itemTotal),
-                        style: AppTypography.price.copyWith(fontSize: 14),
-                      ),
-                    ],
-                  );
-                },
-              ),
-            ),
-
-            const SizedBox(height: AppSpacing.lg),
-
-            // Shipping Address & Payment Summary
-            Container(
-              padding: const EdgeInsets.all(AppSpacing.md),
-              decoration: BoxDecoration(
-                color: AppColors.surface,
-                borderRadius: BorderRadius.circular(AppRadius.lg),
-                border: Border.all(color: AppColors.borderLight),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text('Delivery Address', style: AppTypography.headingSmall.copyWith(fontSize: 14)),
-                  const SizedBox(height: 6),
-                  if (order.address != null) ...[
-                    Text(order.address!.fullName, style: AppTypography.bodyMedium.copyWith(fontWeight: FontWeight.w600)),
-                    Text(order.address!.phone, style: AppTypography.bodySmall),
-                    Text('${order.address!.street}, ${order.address!.city} ${order.address!.postalCode}', style: AppTypography.bodySmall),
-                    Text(order.address!.country, style: AppTypography.bodySmall),
-                  ] else
-                    Text('Standard Shipping', style: AppTypography.bodySmall),
-
-                  const Divider(height: 24, color: AppColors.border),
-
-                  Text('Payment Method', style: AppTypography.headingSmall.copyWith(fontSize: 14)),
-                  const SizedBox(height: AppSpacing.xxs),
-                  Text(
-                    order.paymentMethod == 'cod' ? 'Cash on Delivery (COD)' : 'JazzCash Mobile Wallet',
-                    style: AppTypography.bodySmall,
-                  ),
-
-const Divider(height: 24, color: AppColors.border),
-
-                  Text('Payment Summary', style: AppTypography.headingSmall.copyWith(fontSize: 14)),
-                  const SizedBox(height: 10),
-
-                  // Each line is a value the order itself carries, so the
-                  // figures a shopper sees here are the ones that were
-                  // charged: subtotal, what was taken off, shipping, then the
-                  // total. A server-side delivery charge that the bag never
-                  // showed is visible on its own line for exactly that reason.
-                  _summaryLine(
-                    'Subtotal',
-                    CurrencyFormatter.format(order.subtotal),
-                  ),
-                  if (order.discount > 0)
-                    _summaryLine(
-                      'Discount',
-                      '-${CurrencyFormatter.format(order.discount)}',
-                      valueColor: AppColors.success,
-                    ),
-                  _summaryLine(
-                    'Shipping',
-                    CurrencyFormatter.format(order.shippingFee),
-                  ),
-                  const Divider(height: 16, color: AppColors.borderLight),
-                  Row(
-                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                    children: [
-                      Text('Total Paid', style: AppTypography.headingSmall),
-                      Text(
-                        CurrencyFormatter.format(order.total),
-                        style: AppTypography.displayMedium.copyWith(
-                          fontSize: 18,
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 30),
-          ],
+          ),
         ),
       ),
-    ),
-  );
-}
+    );
+  }
 
-/// One label-and-value line in the payment summary.
-  Widget _summaryLine(
-    String label,
-    String value, {
-    Color? valueColor,
-  }) {
+  /// One label-and-value line in the payment summary.
+  Widget _summaryLine(String label, String value, {Color? valueColor}) {
     return Padding(
       padding: const EdgeInsets.only(bottom: 6),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(label, style: AppTypography.bodySmall),
-Text(
+          Text(
             value,
             style: AppTypography.bodySmall.copyWith(
               fontWeight: FontWeight.w600,
