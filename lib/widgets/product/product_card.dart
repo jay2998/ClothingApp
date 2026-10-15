@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
@@ -14,6 +15,8 @@ import '../../providers/cart_provider.dart';
 import '../common/app_button.dart';
 import '../common/app_chip.dart';
 import '../common/fabric_dot.dart';
+import '../common/pressable_scale.dart';
+import '../common/reveal.dart';
 import '../common/shimmer_loading.dart';
 
 /// The tile colours a card's imagery sits on, in rotation.
@@ -74,9 +77,10 @@ class ProductCard extends StatelessWidget {
       builder: (context, wishlist, cart, _) {
         final isWishlisted = wishlist.isWishlisted(product.slug);
 
-        return GestureDetector(
+        return PressableScale(
           onTap: onTap,
           onLongPress: onLongPress,
+          scaleDown: 0.95,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -135,7 +139,14 @@ class ProductCard extends StatelessWidget {
                 ),
               ),
               const SizedBox(height: AppSpacing.sm),
-              _buildDetails(),
+              // The copy lands a beat after the imagery, so the card reads as
+              // being built rather than appearing all at once.
+              Reveal(
+                delay: const Duration(milliseconds: 140),
+                dy: 8,
+                duration: AppMotion.base,
+                child: _buildDetails(),
+              ),
             ],
           ),
         );
@@ -148,18 +159,25 @@ class ProductCard extends StatelessWidget {
   // ---------------------------------------------------------------------------
 
   Widget _buildImage() {
-    return CachedNetworkImage(
-      imageUrl: product.mainImage,
-      fit: BoxFit.cover,
-      memCacheWidth: 450,
-      memCacheHeight: 600,
-      placeholder: (context, url) =>
-          const ShimmerLoading(child: ShimmerBox(borderRadius: 0)),
-      errorWidget: (context, url, error) => const Center(
-        child: Icon(
-          Icons.image_not_supported_outlined,
-          color: AppColors.textMuted,
-          size: 28,
+    // The photograph settles down from a touch larger than its frame, which
+    // is what makes a card of cards feel dealt onto the page.
+    return Reveal(
+      duration: AppMotion.slow,
+      dy: 0,
+      scale: 1.08,
+      child: CachedNetworkImage(
+        imageUrl: product.mainImage,
+        fit: BoxFit.cover,
+        memCacheWidth: 450,
+        memCacheHeight: 600,
+        placeholder: (context, url) =>
+            const ShimmerLoading(child: ShimmerBox(borderRadius: 0)),
+        errorWidget: (context, url, error) => const Center(
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            color: AppColors.textMuted,
+            size: 28,
+          ),
         ),
       ),
     );
@@ -578,11 +596,53 @@ class _HeartPainter extends CustomPainter {
 }
 
 /// Circular "+" that opens the quick-add flow.
-class _QuickAddButton extends StatelessWidget {
+///
+/// Tapping it answers back: the glyph spins a full turn while a ring expands
+/// out from under it, so the tap is acknowledged even though a sheet may still
+/// be sliding up.
+class _QuickAddButton extends StatefulWidget {
   final bool isEnabled;
   final VoidCallback onTap;
 
   const _QuickAddButton({required this.isEnabled, required this.onTap});
+
+  @override
+  State<_QuickAddButton> createState() => _QuickAddButtonState();
+}
+
+class _QuickAddButtonState extends State<_QuickAddButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+  );
+
+  /// The glyph pops 1 → 1.25 → 1 on a spring, then spins a full turn.
+  late final Animation<double> _pop = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(begin: 1.0, end: 1.25)
+          .chain(CurveTween(curve: Curves.easeOut)),
+      weight: 30,
+    ),
+    TweenSequenceItem(
+      tween: Tween(begin: 1.25, end: 1.0)
+          .chain(CurveTween(curve: Curves.easeOutBack)),
+      weight: 70,
+    ),
+  ]).animate(_controller);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    if (!widget.isEnabled) return;
+    HapticFeedback.selectionClick();
+    _controller.forward(from: 0);
+    widget.onTap();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -592,24 +652,65 @@ class _QuickAddButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: isEnabled ? onTap : null,
+          onTap: _handleTap,
           customBorder: const CircleBorder(),
+          splashColor: AppColors.terracotta.withValues(alpha: 0.35),
+          highlightColor: Colors.transparent,
           child: Center(
-            child: Container(
-              height: 32,
-              width: 32,
-              decoration: BoxDecoration(
-                color: isEnabled ? AppColors.ink : AppColors.paperSunken,
-                shape: BoxShape.circle,
-                border: isEnabled
-                    ? null
-                    : Border.all(color: AppColors.lineSoft),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.add_rounded,
-                size: 18,
-                color: isEnabled ? AppColors.paper : AppColors.textMuted,
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, child) {
+                return SizedBox(
+                  height: 48,
+                  width: 48,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // A ring that blooms outwards and fades as it goes.
+                      if (_controller.value > 0 && _controller.value < 1)
+                        Transform.scale(
+                          scale: 1 + _controller.value * 0.9,
+                          child: Container(
+                            height: 32,
+                            width: 32,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.ink.withValues(
+                                  alpha: (1 - _controller.value) * 0.5,
+                                ),
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Transform.rotate(
+                        angle: _controller.value * 6.28318,
+                        child: Transform.scale(
+                          scale: _pop.value,
+                          child: child,
+                        ),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              child: Container(
+                height: 32,
+                width: 32,
+                decoration: BoxDecoration(
+                  color: widget.isEnabled ? AppColors.ink : AppColors.paperSunken,
+                  shape: BoxShape.circle,
+                  border: widget.isEnabled
+                      ? null
+                      : Border.all(color: AppColors.lineSoft),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 18,
+                  color: widget.isEnabled ? AppColors.paper : AppColors.textMuted,
+                ),
               ),
             ),
           ),

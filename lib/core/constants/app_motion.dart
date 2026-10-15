@@ -24,11 +24,33 @@ class AppMotion {
   static const Curve enterDecelerate = Curves.easeOutCubic;
   static const Curve exit = Curves.easeIn;
 
+  /// Overshoots slightly before settling — pills, badges, taps that should
+  /// feel physical rather than programmed.
+  static const Curve spring = Curves.easeOutBack;
+
+  /// Symmetric ease for anything that loops: auras, ambient light, sheens.
+  static const Curve ambient = Curves.easeInOutSine;
+
   /// Gap between consecutive items in a staggered reveal.
   static const Duration stagger = Duration(milliseconds: 45);
 
-  /// Travel distance for a staggered or sliding entrance.
+  /// Vertical travel for a staggered or sliding entrance.
   static const double riseOffset = 0.03;
+
+  /// Travel of a one-shot reveal, in logical pixels.
+  static const double revealRise = 18;
+
+  /// Scale a card or tile settles from on reveal.
+  static const double revealScale = 0.94;
+
+  /// Ambience loops: ken burns, the nav bar's aura, a specular sweep.
+  static const Duration ambientLoop = Duration(milliseconds: 9000);
+
+  /// A one-shot sweep of light across a surface.
+  static const Duration sweep = Duration(milliseconds: 1400);
+
+  /// Delay before the sweep starts, once the reveal has landed.
+  static const Duration sweepDelay = Duration(milliseconds: 450);
 
   /// True when the platform has asked for reduced motion — "Remove animations"
   /// in the OS accessibility settings.

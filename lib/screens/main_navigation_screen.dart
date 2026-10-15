@@ -10,7 +10,9 @@ import '../core/theme/app_colors.dart';
 import '../core/theme/app_text_styles.dart';
 import '../providers/cart_provider.dart';
 import '../providers/wishlist_provider.dart';
+import '../widgets/common/light_sweep.dart';
 import '../widgets/common/nav_bar_clearance.dart';
+import '../widgets/common/reveal.dart';
 import 'home/home_screen.dart';
 import 'shop/shop_screen.dart';
 import 'wishlist/wishlist_screen.dart';
@@ -41,6 +43,30 @@ const double _iconSlot = 48;
 
 /// Diameter of the bag's count badge circle.
 const double _badgeSize = 16;
+
+/// Corner radius of the floating container.
+const double _barRadius = 32;
+
+/// Padding inside the container, so the active pill never touches its edge.
+const double _barPadding = 6;
+
+/// Tap target of an icon-only tab.
+const double _itemSize = 48;
+
+/// Horizontal padding inside the active pill.
+const double _activePad = 12;
+
+/// Gap between the active tab's icon and its label.
+const double _gap = 8;
+
+/// Blur radius of the container's `BackdropFilter`.
+const double _blurSigma = 24;
+
+/// Duration of the pill's slide between tabs.
+const Duration _pillDuration = Duration(milliseconds: 320);
+
+/// Cubic curve of the pill's slide — it overshoots slightly, then settles.
+const Curve _pillCurve = Curves.easeOutBack;
 
 class MainNavigationScreen extends StatefulWidget {
   const MainNavigationScreen({super.key});
@@ -86,29 +112,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   ];
 
   /// Corner radius of the floating container.
-  static const double _barRadius = 32;
-
-  /// Padding inside the container, so the active pill never touches its edge.
-  static const double _barPadding = 6;
-
-  /// Tap target of an icon-only tab.
-  static const double _itemSize = 48;
-
-  /// Horizontal padding inside the active pill.
-  static const double _activePad = 12;
-
-  /// Gap between the active tab's icon and its label.
-  static const double _gap = 8;
-
-  /// Blur radius of the container's `BackdropFilter`.
-  static const double _blurSigma = 24;
-
-  /// Duration of the pill's slide between tabs.
-  static const Duration _pillDuration = Duration(milliseconds: 320);
-
-  /// Cubic curve of the pill's slide — it overshoots slightly, then settles.
-  static const Curve _pillCurve = Curves.easeOutBack;
-
+  ///
+  /// Kept at the file's top level with the rest of the bar's geometry, so the
+  /// pieces drawn around it — the pill, the aura, the sheen — share one source.
   int _currentIndex = 0;
 
   /// Attached to the visible tab so we can tell when its drawer is open. Only
@@ -241,7 +247,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               left: NavBarClearance.barMargin,
               right: NavBarClearance.barMargin,
               bottom: NavBarClearance.barMargin,
-              child: SafeArea(top: false, child: _buildPillBar(cart, wishlist)),
+              // The bar rises into place once the shell has settled, so the
+              // app opens with the chrome arriving rather than already there.
+              child: SafeArea(
+                top: false,
+                child: Reveal(
+                  delay: const Duration(milliseconds: 120),
+                  duration: AppMotion.slow,
+                  dy: 30,
+                  child: _buildPillBar(cart, wishlist),
+                ),
+              ),
             ),
         ],
       ),
@@ -292,6 +308,24 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   // this it would be clipped by the bar's own bounds.
                   clipBehavior: Clip.none,
                   children: [
+                    // Warmth behind the active tab: a terracotta halo that
+                    // breathes on its own and follows the pill from tab to
+                    // tab.
+                    if (_hasMeasured) _NavAura(box: _activeBox),
+
+                    // A beacon riding the top edge above the active tab, so
+                    // the eye lands on it before the label has faded up.
+                    if (_hasMeasured)
+                      AnimatedPositioned(
+                        duration: _pillDuration,
+                        curve: _pillCurve,
+                        left: _activeBox.left + _activeBox.width / 2 - 3,
+                        top: -_barPadding + 1,
+                        width: 6,
+                        height: 6,
+                        child: _NavBeacon(key: ValueKey(_currentIndex)),
+                      ),
+
                     // The active pill, gliding between tabs. The first frame
                     // places it rather than sliding it in from the bar's edge,
                     // and it stays out of the way until measured.
@@ -303,15 +337,32 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                         width: _activeBox.width,
                         top: _activeBox.top,
                         height: _activeBox.height,
-                        child: Container(
-                          decoration: BoxDecoration(
-                            color: AppColors.navPill,
-                            borderRadius: BorderRadius.circular(
-                              _activeBox.height / 2,
+                        child: IgnorePointer(
+                          child: Container(
+                            decoration: BoxDecoration(
+                              color: AppColors.navPill,
+                              borderRadius: BorderRadius.circular(
+                                _activeBox.height / 2,
+                              ),
                             ),
+                            // A top-down highlight, so the slab reads as glass
+                            // catching the light rather than as flat black.
+                            child: const _PillSheen(),
                           ),
                         ),
                       ),
+
+                    // A slow band of light crossing the glass, keeping the bar
+                    // alive while nothing else is moving.
+                    const Positioned.fill(
+                      child: LightSweep(
+                        loop: true,
+                        duration: AppMotion.ambientLoop,
+                        color: AppColors.paper,
+                        spread: 0.4,
+                        angle: 0.15,
+                      ),
+                    ),
 
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -355,6 +406,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
         child: InkWell(
           onTap: () => _onTabTapped(tab.index),
           borderRadius: BorderRadius.circular(20),
+          // A terracotta ripple, so even a tap that lands on the current tab
+          // reads as the brand answering.
+          splashColor: AppColors.terracotta.withValues(alpha: 0.22),
+          highlightColor: Colors.transparent,
           child: Container(
             key: isActive ? _activeKey : null,
             height: _itemSize,
@@ -371,16 +426,9 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                   badgeCount: badgeCount,
                 ),
                 // Only the active tab carries its label; the pill behind it
-                // supplies the background.
-                if (isActive) ...[
-                  const SizedBox(width: _gap),
-                  Text(
-                    tab.label,
-                    maxLines: 1,
-                    softWrap: false,
-                    style: AppTextStyles.navLabel,
-                  ),
-                ],
+                // supplies the background, and the label arrives a beat after
+                // the pill starts moving.
+                if (isActive) _NavLabel(text: tab.label),
               ],
             ),
           ),
@@ -395,8 +443,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 /// The icon scales 1 → 1.3 → 1 with [Curves.elasticOut] whenever the tab
 /// becomes active, so the wishlist and the rest of the tabs share one gesture
 /// rather than only the heart springing.
-class _NavIcon extends StatefulWidget {
-  final bool isActive;
+class _NavIcon extends StatefulWidget {  final bool isActive;
   final _NavTab tab;
 
   /// The shared cart quantity, carried by the bag tab. Zero means no badge.
@@ -480,6 +527,267 @@ class _NavIconState extends State<_NavIcon>
             if (widget.badgeCount > 0)
               _NavBadge(count: widget.badgeCount),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+/// The active tab's label, arriving a beat after the pill has set off toward
+/// it: it fades up and slides the gap open from the icon's side.
+///
+/// The label always occupies its full laid-out width, so the pill is measured
+/// against the same box whether or not the fade has played.
+class _NavLabel extends StatefulWidget {
+  final String text;
+
+  const _NavLabel({required this.text});
+
+  @override
+  State<_NavLabel> createState() => _NavLabelState();
+}
+
+class _NavLabelState extends State<_NavLabel>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 260),
+  );
+
+  /// Set once the reveal has been considered, so a later dependency change
+  /// never restarts it.
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!AppMotion.isReduced(context)) _controller.forward();
+  }
+
+  @override
+  void didUpdateWidget(_NavLabel oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Replay on every new tab, so a label crossing the bar is acknowledged.
+    if (widget.text != oldWidget.text && !AppMotion.isReduced(context)) {
+      _controller.forward(from: 0);
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enter = CurvedAnimation(
+      parent: _controller,
+      curve: AppMotion.enterDecelerate,
+    );
+
+    return FadeTransition(
+      opacity: enter,
+      child: AnimatedBuilder(
+        animation: enter,
+        builder: (context, child) => Transform.translate(
+          offset: Offset(-8 * (1 - enter.value), 0),
+          child: child,
+        ),
+        child: Padding(
+          padding: const EdgeInsets.only(left: _gap),
+          child: Text(
+            widget.text,
+            maxLines: 1,
+            softWrap: false,
+            style: AppTextStyles.navLabel,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The top-down highlight painted inside the active pill.
+///
+/// Nothing more than a gradient, but it is what makes the dark slab read as
+/// glass catching the light instead of a flat black rectangle.
+class _PillSheen extends StatelessWidget {
+  const _PillSheen();
+
+  @override
+  Widget build(BuildContext context) {
+    return const IgnorePointer(
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment(0, 0.55),
+            colors: [
+              Color(0x1FFFFFFF),
+              Color(0x00000000),
+            ],
+          ),
+        ),
+        child: SizedBox.expand(),
+      ),
+    );
+  }
+}
+
+/// The terracotta beacon riding the top edge above the active tab.
+///
+/// It springs in as the pill arrives, so the eye finds the new tab a moment
+/// before the label has finished fading up.
+class _NavBeacon extends StatefulWidget {
+  const _NavBeacon({super.key});
+
+  @override
+  State<_NavBeacon> createState() => _NavBeaconState();
+}
+
+class _NavBeaconState extends State<_NavBeacon>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 520),
+  );
+
+  /// Set once the reveal has been considered, so a later dependency change
+  /// never restarts it.
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (!AppMotion.isReduced(context)) _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final enter = CurvedAnimation(
+      parent: _controller,
+      curve: AppMotion.spring,
+    );
+
+    return AnimatedBuilder(
+      animation: enter,
+      builder: (context, _) {
+        return Opacity(
+          opacity: enter.value.clamp(0.0, 1.0),
+          child: Transform.scale(
+            scale: enter.value.clamp(0.0, 1.2),
+            child: Container(
+              decoration: BoxDecoration(
+                color: AppColors.terracotta,
+                shape: BoxShape.circle,
+                boxShadow: [
+                  BoxShadow(
+                    color: AppColors.terracotta.withValues(alpha: 0.55),
+                    blurRadius: 8,
+                    spreadRadius: 1,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The halo of warmth behind the active tab.
+///
+/// It is positioned exactly like the pill, so it follows it from tab to tab,
+/// and it breathes on a slow loop so the bar is never quite static. A glass bar
+/// with a single dark slab on it tends to read flat; this is what gives the
+/// selection depth.
+class _NavAura extends StatefulWidget {
+  /// The active item's box, in the bar's own coordinate space. The aura is
+  /// positioned exactly like the pill, so it tracks it from tab to tab.
+  final Rect box;
+
+  const _NavAura({required this.box});
+
+  @override
+  State<_NavAura> createState() => _NavAuraState();
+}
+
+class _NavAuraState extends State<_NavAura>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 4200),
+  );
+
+  bool _breathing = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_breathing) return;
+    _breathing = true;
+    if (AppMotion.isReduced(context)) {
+      _controller.value = 0.5;
+      return;
+    }
+    _controller.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedPositioned(
+      duration: _pillDuration,
+      curve: _pillCurve,
+      left: widget.box.left - 12,
+      width: widget.box.width + 24,
+      top: widget.box.top - 5,
+      height: widget.box.height + 10,
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) {
+            final t = Curves.easeInOutSine.transform(_controller.value);
+            return Opacity(
+              opacity: 0.5 + 0.5 * t,
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(
+                    (widget.box.height + 10) / 2,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: AppColors.terracotta.withValues(alpha: 0.35),
+                      blurRadius: 20,
+                      spreadRadius: 2,
+                    ),
+                    BoxShadow(
+                      color: AppColors.ink.withValues(alpha: 0.22),
+                      blurRadius: 14,
+                    ),
+                  ],
+                ),
+                child: const SizedBox.expand(),
+              ),
+            );
+          },
         ),
       ),
     );

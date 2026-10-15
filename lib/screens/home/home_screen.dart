@@ -7,14 +7,20 @@ import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/utils/currency_formatter.dart';
 import '../../models/product_model.dart';
 import '../../providers/product_provider.dart';
 import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_logo.dart';
 import '../../widgets/common/arch_image.dart';
+import '../../widgets/common/ken_burns.dart';
+import '../../widgets/common/light_sweep.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
 import '../../widgets/common/offline_banner.dart';
+import '../../widgets/common/pressable_scale.dart';
+import '../../widgets/common/reveal.dart';
+import '../../widgets/common/scroll_parallax.dart';
 import '../../widgets/common/section_header.dart';
 import '../../widgets/common/staggered_cell.dart';
 import '../../widgets/common/stitch_divider.dart';
@@ -51,8 +57,21 @@ class _HomeScreenState extends State<HomeScreen> {
   static const double _carouselItemWidth = 172;
   static const double _thumbHeight = 150;
 
+  /// How far the page scrolls before the top bar is fully condensed.
+  static const double _condenseOver = 90;
+
   late final ScrollController _scrollController;
   final TextEditingController _searchController = TextEditingController();
+
+  /// The page's scroll offset in logical pixels, published from the page's own
+  /// scroll notifications. Everything drifts against it — the hero, the
+  /// featured card, the lookbook — and it drives the pinned bar's condensation.
+  final ValueNotifier<double> _scrollOffset = ValueNotifier<double>(0);
+
+  /// 0 with the page at rest, 1 once [condenseOver] pixels have scrolled past.
+  /// Drives the pinned bar's own condensation: a tighter wordmark, a denser scrim
+  /// and a shadow that lifts the bar off the content moving under it.
+  final ValueNotifier<double> _condense = ValueNotifier<double>(0);
 
   @override
   void initState() {
@@ -62,9 +81,27 @@ class _HomeScreenState extends State<HomeScreen> {
 
   @override
   void dispose() {
+    _scrollOffset.dispose();
+    _condense.dispose();
     _searchController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  /// Publishes the page's scroll offset for the parallax and the top bar.
+  ///
+  /// Only the outermost vertical scroll counts, so a carousel inside the page
+  /// never nudges the hero or fades the bar.
+  bool _onScrollNotification(ScrollNotification notification) {
+    if (notification.depth != 0) return false;
+    final pixels = notification.metrics.pixels;
+    // An overscroll pull is a refresh gesture, not a scroll: nothing drifts.
+    if (pixels <= 0) return false;
+    _scrollOffset.value = pixels;
+
+    final condense = (pixels / _condenseOver).clamp(0.0, 1.0);
+    if ((condense - _condense.value).abs() > 0.02) _condense.value = condense;
+    return false;
   }
 
   Future<void> _handleRefresh() async {
@@ -109,9 +146,8 @@ class _HomeScreenState extends State<HomeScreen> {
   /// Opens the full-screen search from the header action. A term the shopper
   /// applies is handed to the shop tab, the same as a typed search.
   Future<void> _openSearch() async {
-    final applied = await Navigator.of(context).push<String>(
-      MaterialPageRoute(builder: (_) => const SearchScreen()),
-    );
+    final applied = await Navigator.of(context)
+        .push<String>(MaterialPageRoute(builder: (_) => const SearchScreen()));
     if (applied == null || applied.isEmpty || !mounted) return;
     final productProvider = Provider.of<ProductProvider>(
       context,
@@ -126,8 +162,8 @@ class _HomeScreenState extends State<HomeScreen> {
     final productProvider = Provider.of<ProductProvider>(context);
     // A load that failed and has not been retried yet. Only true when the
     // provider is not already fetching again.
-    final hasLoadError = productProvider.errorMessage != null &&
-        !productProvider.isLoading;
+    final hasLoadError =
+        productProvider.errorMessage != null && !productProvider.isLoading;
 
     return Scaffold(
       key: widget.scaffoldKey,
@@ -137,75 +173,83 @@ class _HomeScreenState extends State<HomeScreen> {
         color: AppColors.terracotta,
         backgroundColor: AppColors.paper,
         onRefresh: _handleRefresh,
-        child: CustomScrollView(
-          controller: _scrollController,
-          physics: const AlwaysScrollableScrollPhysics(),
-          slivers: [
-            // The top bar rides along with the scroll instead of leaving with
-            // the first flick, so the menu, wordmark and bag are always in
-            // reach.
-            SliverPersistentHeader(
-              pinned: true,
-              delegate: _HomeTopBarDelegate(
-                statusBarInset: MediaQuery.paddingOf(context).top,
-                child: _buildTopBar(),
+        // The page publishes its own offset, so the parallax and the top bar
+        // never have to reach into the scrollable's position.
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _onScrollNotification,
+          child: CustomScrollView(
+            controller: _scrollController,
+            physics: const AlwaysScrollableScrollPhysics(),
+            slivers: [
+              // The top bar rides along with the scroll instead of leaving with
+              // the first flick, so the menu, wordmark and bag are always in
+              // reach.
+              SliverPersistentHeader(
+                pinned: true,
+                delegate: _HomeTopBarDelegate(
+                  statusBarInset: MediaQuery.paddingOf(context).top,
+                  child: _buildTopBar(),
+                ),
               ),
-            ),
 
-            // Search sits just under the pinned bar and scrolls away.
-            SliverToBoxAdapter(child: _buildSearchPill()),
+              // Search sits just under the pinned bar and scrolls away.
+              SliverToBoxAdapter(child: _buildSearchPill()),
 
-            // Offline strip. Driven by the product load's own failure state —
-            // there is no connectivity plugin behind it.
-            SliverToBoxAdapter(
-              child: OfflineBanner(
-                visible: hasLoadError,
-                isRetrying: productProvider.isLoading,
-                onRetry: _handleRefresh,
+              // Offline strip. Driven by the product load's own failure state —
+              // there is no connectivity plugin behind it.
+              SliverToBoxAdapter(
+                child: OfflineBanner(
+                  visible: hasLoadError,
+                  isRetrying: productProvider.isLoading,
+                  onRetry: _handleRefresh,
+                ),
               ),
-            ),
 
-            // Hero
-            SliverToBoxAdapter(child: _buildHero()),
+              // Hero
+              SliverToBoxAdapter(child: _buildHero()),
 
-            // Departments
-            SliverToBoxAdapter(child: _buildDepartments()),
+              // Featured spotlight — the one piece the edit is built around.
+              SliverToBoxAdapter(child: _buildFeatured(productProvider)),
 
-            // Best Sellers
-            SliverToBoxAdapter(
-              child: _buildProductSection(
-                overline: 'CURATED ESSENTIALS',
-                title: 'Best Sellers',
-                actionLabel: 'View all',
-                products: productProvider.bestSellers,
-                isLoading: productProvider.isLoading,
-                hasError: hasLoadError,
-                onRetry: _handleRefresh,
+              // Departments
+              SliverToBoxAdapter(child: _buildDepartments()),
+
+              // Best Sellers
+              SliverToBoxAdapter(
+                child: _buildProductSection(
+                  overline: 'CURATED ESSENTIALS',
+                  title: 'Best Sellers',
+                  actionLabel: 'View all',
+                  products: productProvider.bestSellers,
+                  isLoading: productProvider.isLoading,
+                  hasError: hasLoadError,
+                  onRetry: _handleRefresh,
+                ),
               ),
-            ),
 
-            // New in
-            SliverToBoxAdapter(
-              child: _buildProductSection(
-                title: 'New in',
-                actionLabel: 'See all',
-                products: productProvider.newArrivals,
-                isLoading: productProvider.isLoading,
-                hasError: hasLoadError,
-                onRetry: _handleRefresh,
+              // New in
+              SliverToBoxAdapter(
+                child: _buildProductSection(
+                  title: 'New in',
+                  actionLabel: 'See all',
+                  products: productProvider.newArrivals,
+                  isLoading: productProvider.isLoading,
+                  hasError: hasLoadError,
+                  onRetry: _handleRefresh,
+                ),
               ),
-            ),
 
-            // Lookbook
-            SliverToBoxAdapter(child: _buildLookbook()),
+              // Lookbook
+              SliverToBoxAdapter(child: _buildLookbook()),
 
-            const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
+              const SliverToBoxAdapter(child: SizedBox(height: AppSpacing.lg)),
 
-            // Keeps the floating nav bar from covering the last row.
-            SliverToBoxAdapter(
-              child: SizedBox(height: NavBarClearance.of(context)),
-            ),
-          ],
+              // Keeps the floating nav bar from covering the last row.
+              SliverToBoxAdapter(
+                child: SizedBox(height: NavBarClearance.of(context)),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -228,45 +272,57 @@ class _HomeScreenState extends State<HomeScreen> {
     // children, so the wordmark would sit off-centre between a menu button and a
     // lone action. Centring it across the whole bar — with the buttons laid on
     // top of that same bar — keeps it on the true centre line.
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(
-        AppSpacing.sm,
-        AppSpacing.xs,
-        AppSpacing.sm,
-        AppSpacing.xs,
-      ),
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          // ALMINA wordmark, centred on the full width of the bar
-          const Positioned.fill(
-            child: Center(
-              child: AppLogo(width: 104, showTagline: false),
-            ),
+    //
+    // The wordmark also condenses as the page scrolls: it tightens toward the
+    // bar rather than sitting full-size over moving content.
+    return ValueListenableBuilder<double>(
+      valueListenable: _condense,
+      builder: (context, t, _) {
+        return Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.sm,
+            AppSpacing.xs,
+            AppSpacing.sm,
+            AppSpacing.xs,
           ),
-
-          // Menu on the left, search on the right
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            crossAxisAlignment: CrossAxisAlignment.center,
+          child: Stack(
+            alignment: Alignment.center,
             children: [
-              Builder(
-                builder: (scaffoldContext) => AppBarIconButton(
-                  icon: Icons.menu_rounded,
-                  iconSize: 20,
-                  semanticLabel: 'Open menu',
-                  onTap: () => Scaffold.of(scaffoldContext).openDrawer(),
+              // ALMINA wordmark, centred on the full width of the bar
+              Positioned.fill(
+                child: Center(
+                  child: AnimatedContainer(
+                    duration: AppMotion.base,
+                    curve: AppMotion.enter,
+                    child: AppLogo(width: 104 - 16 * t, showTagline: false),
+                  ),
                 ),
               ),
-              AppBarIconButton(
-                icon: Icons.search_rounded,
-                semanticLabel: 'Search',
-                onTap: _openSearch,
+
+              // Menu on the left, search on the right
+              Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Builder(
+                    builder: (scaffoldContext) => AppBarIconButton(
+                      icon: Icons.menu_rounded,
+                      iconSize: 20,
+                      semanticLabel: 'Open menu',
+                      onTap: () => Scaffold.of(scaffoldContext).openDrawer(),
+                    ),
+                  ),
+                  AppBarIconButton(
+                    icon: Icons.search_rounded,
+                    semanticLabel: 'Search',
+                    onTap: _openSearch,
+                  ),
+                ],
               ),
             ],
           ),
-        ],
-      ),
+        );
+      },
     );
   }
 
@@ -282,41 +338,9 @@ class _HomeScreenState extends State<HomeScreen> {
         AppSpacing.md,
         AppSpacing.md,
       ),
-      child: SizedBox(
-        height: 46 * AppTextScale.factorOf(context).clamp(1.0, 1.3),
-        child: TextField(
-          controller: _searchController,
-          textInputAction: TextInputAction.search,
-          onSubmitted: _handleSearch,
-          style: AppTypography.bodyMedium.copyWith(color: AppColors.ink),
-          decoration: InputDecoration(
-            hintText: 'Search Almina',
-            hintStyle: AppTypography.bodyMedium.copyWith(
-              color: AppColors.textMuted,
-            ),
-            prefixIcon: const Icon(
-              Icons.search,
-              size: 20,
-              color: AppColors.textMuted,
-            ),
-            filled: true,
-            fillColor: AppColors.paper,
-            isDense: true,
-            contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            border: const OutlineInputBorder(
-              borderRadius: AppRadius.pillRadius,
-              borderSide: BorderSide(color: AppColors.line),
-            ),
-            enabledBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.pillRadius,
-              borderSide: BorderSide(color: AppColors.line),
-            ),
-            focusedBorder: const OutlineInputBorder(
-              borderRadius: AppRadius.pillRadius,
-              borderSide: BorderSide(color: AppColors.terracotta, width: 1.4),
-            ),
-          ),
-        ),
+      child: _SearchPill(
+        controller: _searchController,
+        onSubmitted: _handleSearch,
       ),
     );
   }
@@ -326,121 +350,215 @@ class _HomeScreenState extends State<HomeScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _buildHero() {
+    final textScale = AppTextScale.factorOf(context);
+
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-      child: SizedBox(
-        height: _heroHeight * AppTextScale.factorOf(context),
-        child: ClipRRect(
-          borderRadius: AppRadius.arch,
-          child: Stack(
-            fit: StackFit.expand,
-            children: [
-              ArchImage(imageUrl: AppAssets.fallbackHeroImage),
-
-              // Scrim so the serif headline reads over any frame
-              DecoratedBox(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                    stops: const [0.3, 1],
-                    colors: [
-                      Colors.transparent,
-                      AppColors.ink.withValues(alpha: 0.82),
-                    ],
+      // The card settles into place on the way in, so the page opens with the
+      // hero arriving rather than already there.
+      child: Reveal(
+        duration: AppMotion.slow,
+        dy: 0,
+        scale: 0.97,
+        child: Container(
+          constraints: BoxConstraints(
+            minHeight: (_heroHeight * textScale).clamp(425.0, 520.0),
+          ),
+          child: ClipRRect(
+            borderRadius: AppRadius.arch,
+            child: Stack(
+              fit: StackFit.passthrough,
+              children: [
+                // The photograph drifts up more slowly than the page and fades
+                // as the hero leaves, and breathes on its own the rest of the
+                // time.
+                Positioned.fill(
+                  child: ScrollParallax(
+                    offset: _scrollOffset,
+                    speed: 0.22,
+                    fadeOver: 420,
+                    child: KenBurns(
+                      child: ArchImage(imageUrl: AppAssets.fallbackHeroImage),
+                    ),
                   ),
                 ),
-              ),
 
-              Positioned(
-                left: AppSpacing.lg,
-                right: AppSpacing.lg,
-                bottom: AppSpacing.lg,
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'AUTUMN / WINTER 2026',
-                      style: AppTypography.overline.copyWith(
-                        color: AppColors.terracottaOnInk,
-                      ),
-                    ),
-                    const SizedBox(height: AppSpacing.sm),
-                    // "Modern Silhouettes" — the accent word is italic and
-                    // terracotta.
-                    Text.rich(
-                      TextSpan(
-                        children: [
-                          TextSpan(
-                            text: 'Modern ',
-                            style: AppTypography.displaySmall.copyWith(
-                              color: AppColors.paper,
-                              fontSize: 32,
-                              height: 1.12,
-                            ),
-                          ),
-                          TextSpan(
-                            text: 'Silhouettes',
-                            style: AppTypography.displaySmallItalic.copyWith(
-                              color: AppColors.terracottaOnInk,
-                              fontSize: 32,
-                              height: 1.12,
-                            ),
-                          ),
+                // Multi-stop cinematic gradient scrim for high-end boutique depth
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.0, 0.45, 1.0],
+                        colors: [
+                          Colors.black.withValues(alpha: 0.25),
+                          Colors.transparent,
+                          AppColors.ink.withValues(alpha: 0.92),
                         ],
                       ),
                     ),
-                    const SizedBox(height: AppSpacing.lg),
+                  ),
+                ),
 
-                    // Ink pill CTA. The fill lives on the Material so the
-                    // InkWell's splash is clipped to the pill instead of
-                    // painting a dark circle over it.
-                    Material(
-                      color: AppColors.ink,
-                      shape: const StadiumBorder(),
-                      clipBehavior: Clip.antiAlias,
-                      child: InkWell(
-                        onTap: widget.onNavigateToShop,
-                        splashColor: AppColors.terracotta.withValues(
-                          alpha: 0.45,
-                        ),
-                        highlightColor: Colors.transparent,
-                        child: Padding(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: AppSpacing.lg,
-                            vertical: 14,
+                // A band of light crossing the frame once the copy has landed.
+                const Positioned.fill(
+                  child: LightSweep(
+                    color: AppColors.paper,
+                    spread: 0.28,
+                    angle: 0.6,
+                  ),
+                ),
+
+                // Floating Boutique Editorial Badge. The arch cuts the hero's
+                // corners away — the top-left corner is not drawn until 98px
+                // down — so the badge is set into the keystone of the doorway
+                // rather than tucked into a corner it would be clipped out of.
+                Positioned(
+                  top: AppSpacing.lg,
+                  left: 0,
+                  right: 0,
+                  child: Center(
+                    child: Reveal(
+                      delay: const Duration(milliseconds: 120),
+                      duration: AppMotion.base,
+                      dy: -16,
+                      scale: 0.9,
+                      child: _HeroBadge(
+                        label: 'FEATURED EDITORIAL',
+                        icon: Icons.auto_awesome_rounded,
+                      ),
+                    ),
+                  ),
+                ),
+
+                Padding(
+                  padding: const EdgeInsets.all(AppSpacing.lg),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const SizedBox(height: 180),
+                      // The overline sets itself: its tracking tightens from
+                      // wide to resting as it fades up.
+                      Reveal(
+                        delay: const Duration(milliseconds: 160),
+                        duration: AppMotion.base,
+                        dy: 10,
+                        child: _TrackingText(
+                          text: 'AUTUMN / WINTER 2026',
+                          style: AppTypography.overline.copyWith(
+                            color: AppColors.terracottaOnInk,
+                            letterSpacing: 1.4,
                           ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
+                        ),
+                      ),
+                      const SizedBox(height: AppSpacing.sm),
+                      // "Modern Silhouettes" — the accent word is italic and
+                      // terracotta.
+                      Reveal(
+                        delay: const Duration(milliseconds: 240),
+                        duration: AppMotion.slow,
+                        dy: 16,
+                        scale: 0.98,
+                        child: Text.rich(
+                          TextSpan(
                             children: [
-                              Flexible(
-                                child: Text(
-                                  'Shop now',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: AppTypography.button.copyWith(
-                                    color: AppColors.paper,
-                                  ),
+                              TextSpan(
+                                text: 'Modern ',
+                                style: AppTypography.displaySmall.copyWith(
+                                  color: AppColors.paper,
+                                  fontSize: 32,
+                                  height: 1.12,
                                 ),
                               ),
-                              const SizedBox(width: AppSpacing.xs),
-                              const Icon(
-                                Icons.arrow_forward_rounded,
-                                size: 16,
-                                color: AppColors.paper,
+                              TextSpan(
+                                text: 'Silhouettes',
+                                style: AppTypography.displaySmallItalic
+                                    .copyWith(
+                                      color: AppColors.terracottaOnInk,
+                                      fontSize: 32,
+                                      height: 1.12,
+                                    ),
                               ),
                             ],
                           ),
                         ),
                       ),
-                    ),
-                  ],
+                      const SizedBox(height: AppSpacing.lg),
+
+                      // Ink pill CTA with luxury shadow
+                      Reveal(
+                        delay: const Duration(milliseconds: 340),
+                        duration: AppMotion.base,
+                        dy: 14,
+                        child: _PillCta(
+                          label: 'Shop now',
+                          onTap: widget.onNavigateToShop,
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  // ---------------------------------------------------------------------------
+  // Featured spotlight
+  // ---------------------------------------------------------------------------
+
+  /// The one piece the edit is built around, given a full-width editorial card.
+  ///
+  /// Taps through to the piece itself, and drifts with the page exactly the way
+  /// the hero does, so the two read as one opening spread.
+  Widget _buildFeatured(ProductProvider productProvider) {
+    final products = productProvider.bestSellers;
+    // Nothing to spotlight. A failed load is reported by the sections below, so
+    // in either case the gap simply closes up.
+    if (products.isEmpty) return const SizedBox.shrink();
+    final product = products.first;
+
+    return Padding(
+      padding: const EdgeInsets.only(top: AppSpacing.xl),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Reveal(
+              duration: AppMotion.base,
+              dy: 12,
+              child: SectionHeader(
+                overline: 'FEATURED',
+                overlineColor: AppColors.terracotta,
+                title: 'The piece to know',
+                actionLabel: 'View all',
+                onAction: widget.onNavigateToShop,
+              ),
+            ),
+          ),
+          const SizedBox(height: AppSpacing.md),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Reveal(
+              delay: const Duration(milliseconds: 120),
+              duration: AppMotion.slow,
+              dy: 24,
+              scale: 0.97,
+              child: _FeaturedCard(
+                product: product,
+                scrollOffset: _scrollOffset,
+                onTap: () => _openProduct(context, product),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -474,12 +592,16 @@ class _HomeScreenState extends State<HomeScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Padding(
-            padding: EdgeInsets.symmetric(horizontal: AppSpacing.md),
-            child: SectionHeader(
-              overline: 'BROWSE',
-              overlineColor: AppColors.terracotta,
-              title: 'Shop by department',
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: Reveal(
+              duration: AppMotion.base,
+              dy: 12,
+              child: const SectionHeader(
+                overline: 'BROWSE',
+                overlineColor: AppColors.terracotta,
+                title: 'Shop by department',
+              ),
             ),
           ),
           const SizedBox(height: AppSpacing.md),
@@ -488,31 +610,40 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                for (final (label, _, key) in departments) ...[
-                  if (label != departments.first.$1) const SizedBox(width: AppSpacing.sm),
+                for (var i = 0; i < departments.length; i++) ...[
+                  if (i != 0) const SizedBox(width: AppSpacing.sm),
                   Expanded(
-                    child: GestureDetector(
-                      onTap: () => _handleDepartmentTap(label),
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          ArchImage(
-                            imageUrl: imageFor(key),
-                            width: double.infinity,
-                            height: _thumbHeight,
-                          ),
-                          const SizedBox(height: AppSpacing.xs),
-                          Text(
-                            label,
-                            style: AppTypography.titleSmall.copyWith(
-                              fontSize: 13,
-                              color: AppColors.ink,
+                    // Each tile rises into place in turn, then answers a tap
+                    // with the same press the rest of the app uses.
+                    child: Reveal(
+                      delay: Duration(milliseconds: 80 * i),
+                      duration: AppMotion.slow,
+                      dy: 18,
+                      scale: 0.96,
+                      child: PressableScale(
+                        scaleDown: 0.95,
+                        onTap: () => _handleDepartmentTap(departments[i].$1),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            ArchImage(
+                              imageUrl: imageFor(departments[i].$3),
+                              width: double.infinity,
+                              height: _thumbHeight,
                             ),
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                          ),
-                        ],
+                            const SizedBox(height: AppSpacing.xs),
+                            Text(
+                              departments[i].$1,
+                              style: AppTypography.titleSmall.copyWith(
+                                fontSize: 13,
+                                color: AppColors.ink,
+                              ),
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -555,13 +686,22 @@ class _HomeScreenState extends State<HomeScreen> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 32, 16, 14),
-          child: SectionHeader(
-            overline: overline,
-            overlineColor: AppColors.terracotta,
-            title: title,
-            actionLabel: actionLabel,
-            onAction: widget.onNavigateToShop,
+          padding: const EdgeInsets.fromLTRB(
+            AppSpacing.md,
+            AppSpacing.xl,
+            AppSpacing.md,
+            AppSpacing.md,
+          ),
+          child: Reveal(
+            duration: AppMotion.base,
+            dy: 14,
+            child: SectionHeader(
+              overline: overline,
+              overlineColor: AppColors.terracotta,
+              title: title,
+              actionLabel: actionLabel,
+              onAction: widget.onNavigateToShop,
+            ),
           ),
         ),
         SizedBox(
@@ -574,14 +714,22 @@ class _HomeScreenState extends State<HomeScreen> {
               ? _buildSkeletonCarousel()
               : ListView.separated(
                   scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpacing.md,
+                  ),
                   itemCount: products.length,
                   separatorBuilder: (context, index) =>
                       const SizedBox(width: 14),
                   itemBuilder: (context, index) {
                     final product = products[index];
+                    // Dealt in from the right, one card behind the last, and
+                    // each settling down from a touch smaller than its frame.
                     return StaggeredCell(
                       index: index,
+                      dx: 26,
+                      dy: 6,
+                      scale: 0.94,
+                      duration: AppMotion.slow,
                       child: SizedBox(
                         width: _carouselItemWidth,
                         child: ProductCard(
@@ -688,72 +836,108 @@ class _HomeScreenState extends State<HomeScreen> {
             minHeight: _lookbookHeight * AppTextScale.factorOf(context),
           ),
           // Sized to its own copy, so a longer headline or a larger system
-          // text size grows the card rather than overflowing it.
-          child: ClipRRect(
-            borderRadius: AppRadius.cardRadius,
-            child: Stack(
-              children: [
-                // The photograph fills whatever height the copy needs.
-                Positioned.fill(
-                  child: ArchImage(
-                    imageUrl: AppAssets.fallbackAboutImage,
-                    borderRadius: AppRadius.cardRadius,
-                  ),
-                ),
-                Positioned.fill(
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.centerLeft,
-                        end: Alignment.centerRight,
-                        colors: [
-                          AppColors.ink.withValues(alpha: 0.78),
-                          AppColors.ink.withValues(alpha: 0.15),
+          // text size grows the card rather than overflowing it — but
+          // anchored to the full width, since the banner is meant to run edge
+          // to edge rather than stop where its copy happens to end.
+          child: SizedBox(
+            width: double.infinity,
+            child: PressableScale(
+              scaleDown: 0.98,
+              onTap: widget.onNavigateToShop,
+              child: ClipRRect(
+                borderRadius: AppRadius.cardRadius,
+                child: Stack(
+                  children: [
+                    // The photograph fills whatever height the copy needs, and
+                    // trails the page as it goes.
+                    Positioned.fill(
+                      child: ScrollParallax(
+                        offset: _scrollOffset,
+                        speed: 0.16,
+                        overscan: true,
+                        child: ArchImage(
+                          imageUrl: AppAssets.fallbackAboutImage,
+                          borderRadius: AppRadius.cardRadius,
+                        ),
+                      ),
+                    ),
+                    Positioned.fill(
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                          gradient: LinearGradient(
+                            begin: Alignment.centerLeft,
+                            end: Alignment.centerRight,
+                            colors: [
+                              AppColors.ink.withValues(alpha: 0.78),
+                              AppColors.ink.withValues(alpha: 0.15),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const Positioned.fill(
+                      child: LightSweep(
+                        delay: Duration(milliseconds: 900),
+                        color: AppColors.paper,
+                        spread: 0.22,
+                      ),
+                    ),
+                    Padding(
+                      // The banner runs edge to edge, but its copy starts on the
+                      // same gutter as the hero, departments and sections above.
+                      padding: const EdgeInsets.fromLTRB(
+                        AppSpacing.md,
+                        AppSpacing.lg,
+                        AppSpacing.md,
+                        AppSpacing.lg,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Reveal(
+                            duration: AppMotion.base,
+                            dy: 10,
+                            child: _TrackingText(
+                              text: 'THE LOOKBOOK',
+                              style: AppTypography.overline.copyWith(
+                                color: AppColors.terracottaOnInk,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.xs),
+                          Reveal(
+                            delay: const Duration(milliseconds: 70),
+                            duration: AppMotion.slow,
+                            dy: 14,
+                            child: Text(
+                              'The season,\nstyled slowly',
+                              style: AppTypography.displaySmall.copyWith(
+                                color: AppColors.paper,
+                                fontSize: 24,
+                                height: 1.2,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: AppSpacing.md),
+                          Reveal(
+                            delay: const Duration(milliseconds: 150),
+                            duration: AppMotion.base,
+                            dy: 10,
+                            child: Text(
+                              'A considered edit of layers, knits and outerwear.',
+                              style: AppTypography.caption.copyWith(
+                                color: AppColors.paper.withValues(alpha: 0.8),
+                              ),
+                            ),
+                          ),
                         ],
                       ),
                     ),
-                  ),
+                  ],
                 ),
-                Padding(
-                  // The banner runs edge to edge, but its copy starts on the
-                  // same gutter as the hero, departments and sections above.
-                  padding: const EdgeInsets.fromLTRB(
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                    AppSpacing.md,
-                    AppSpacing.lg,
-                  ),
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Text(
-                        'THE LOOKBOOK',
-                        style: AppTypography.overline.copyWith(
-                          color: AppColors.terracottaOnInk,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.xs),
-                      Text(
-                        'The season,\nstyled slowly',
-                        style: AppTypography.displaySmall.copyWith(
-                          color: AppColors.paper,
-                          fontSize: 24,
-                          height: 1.2,
-                        ),
-                      ),
-                      const SizedBox(height: AppSpacing.md),
-                      Text(
-                        'A considered edit of layers, knits and outerwear.',
-                        style: AppTypography.caption.copyWith(
-                          color: AppColors.paper.withValues(alpha: 0.8),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+              ),
             ),
           ),
         ),
@@ -847,5 +1031,538 @@ class _HomeTopBarDelegate extends SliverPersistentHeaderDelegate {
   bool shouldRebuild(_HomeTopBarDelegate oldDelegate) {
     return oldDelegate.statusBarInset != statusBarInset ||
         oldDelegate.child != child;
+  }
+}
+
+/// The search field under the pinned bar.
+///
+/// Focusing it warms the hairline and lifts the field a hair, so typing reads as
+/// an act rather than a box that happened to be there.
+class _SearchPill extends StatefulWidget {
+  final TextEditingController controller;
+  final ValueChanged<String> onSubmitted;
+
+  const _SearchPill({required this.controller, required this.onSubmitted});
+
+  @override
+  State<_SearchPill> createState() => _SearchPillState();
+}
+
+class _SearchPillState extends State<_SearchPill> {
+  final FocusNode _focusNode = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(_handleFocusChanged);
+  }
+
+  void _handleFocusChanged() {
+    if (!mounted) return;
+    setState(() => _focused = _focusNode.hasFocus);
+  }
+
+  @override
+  void dispose() {
+    _focusNode.removeListener(_handleFocusChanged);
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scale = AppTextScale.factorOf(context).clamp(1.0, 1.3);
+
+    return AnimatedSlide(
+      duration: AppMotion.fast,
+      curve: AppMotion.enter,
+      offset: Offset(0, _focused ? -0.02 : 0),
+      child: AnimatedContainer(
+        duration: AppMotion.fast,
+        curve: AppMotion.enter,
+        height: 46 * scale,
+        decoration: BoxDecoration(
+          borderRadius: AppRadius.pillRadius,
+          boxShadow: [
+            if (_focused)
+              BoxShadow(
+                color: AppColors.terracotta.withValues(alpha: 0.18),
+                blurRadius: 18,
+                offset: const Offset(0, 6),
+              ),
+          ],
+        ),
+        child: TextField(
+          controller: widget.controller,
+          focusNode: _focusNode,
+          textInputAction: TextInputAction.search,
+          onSubmitted: widget.onSubmitted,
+          style: AppTypography.bodyMedium.copyWith(color: AppColors.ink),
+          decoration: InputDecoration(
+            hintText: 'Search Almina',
+            hintStyle: AppTypography.bodyMedium.copyWith(
+              color: AppColors.textMuted,
+            ),
+            prefixIcon: const Icon(
+              Icons.search,
+              size: 20,
+              color: AppColors.textMuted,
+            ),
+            filled: true,
+            fillColor: AppColors.paper,
+            isDense: true,
+            contentPadding: const EdgeInsets.symmetric(vertical: 12),
+            border: const OutlineInputBorder(
+              borderRadius: AppRadius.pillRadius,
+              borderSide: BorderSide(color: AppColors.line),
+            ),
+            enabledBorder: OutlineInputBorder(
+              borderRadius: AppRadius.pillRadius,
+              borderSide: BorderSide(
+                color: _focused ? AppColors.terracotta : AppColors.line,
+                width: _focused ? 1.4 : 1,
+              ),
+            ),
+            focusedBorder: const OutlineInputBorder(
+              borderRadius: AppRadius.pillRadius,
+              borderSide: BorderSide(color: AppColors.terracotta, width: 1.4),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The paper pill badge that floats on the hero.
+class _HeroBadge extends StatelessWidget {
+  final String label;
+  final IconData icon;
+
+  const _HeroBadge({required this.label, required this.icon});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+      decoration: BoxDecoration(
+        color: AppColors.paper.withValues(alpha: 0.92),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.terracotta.withValues(alpha: 0.35)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 10,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(icon, size: 12, color: AppColors.terracotta),
+          const SizedBox(width: 6),
+          Text(
+            label,
+            style: AppTypography.badge.copyWith(
+              color: AppColors.ink,
+              fontSize: 10,
+              letterSpacing: 0.8,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+/// An ink pill action, with the arrow nudging on to say there is somewhere to
+/// go. Shared by the hero and the featured card.
+class _PillCta extends StatelessWidget {
+  final String label;
+  final VoidCallback onTap;
+
+  const _PillCta({required this.label, required this.onTap});
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: AppColors.ink,
+      shape: const StadiumBorder(),
+      clipBehavior: Clip.antiAlias,
+      elevation: 4,
+      shadowColor: AppColors.terracotta.withValues(alpha: 0.4),
+      child: InkWell(
+        onTap: onTap,
+        splashColor: AppColors.terracotta.withValues(alpha: 0.45),
+        highlightColor: Colors.transparent,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.lg,
+            vertical: 14,
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: AppTypography.button.copyWith(color: AppColors.paper),
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              _Nudge(
+                child: const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 16,
+                  color: AppColors.paper,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A small endless sideways nudge — the cue on a call to action.
+class _Nudge extends StatefulWidget {
+  final Widget child;
+
+  /// Distance travelled, and the time for one leg of the loop.
+  static const double distance = 3;
+  static const Duration _duration = Duration(milliseconds: 1200);
+
+  const _Nudge({required this.child});
+
+  @override
+  State<_Nudge> createState() => _NudgeState();
+}
+
+class _NudgeState extends State<_Nudge> with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: _Nudge._duration,
+  );
+
+  /// Set once the loop has been considered, so a later dependency change never
+  /// restarts it.
+  bool _looping = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    // Reduced motion: the arrow stays put. It is a cue, not information. Read
+    // here rather than in initState, where the MediaQuery is not yet available
+    // to depend on.
+    if (_looping) return;
+    _looping = true;
+    if (!AppMotion.isReduced(context)) _controller.repeat(reverse: true);
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AnimatedBuilder(
+      animation: _controller,
+      child: widget.child,
+      builder: (context, child) => Transform.translate(
+        offset: Offset(
+          _Nudge.distance * Curves.easeInOutSine.transform(_controller.value),
+          0,
+        ),
+        child: child,
+      ),
+    );
+  }
+}
+
+/// An overline that sets itself: its tracking tightens from wide to resting as
+/// the text fades up, the way a caption is set on a printed page.
+class _TrackingText extends StatefulWidget {
+  final String text;
+  final TextStyle style;
+
+  /// How far wider the tracking starts before it settles.
+  static const double settle = 2.2;
+
+  const _TrackingText({required this.text, required this.style});
+
+  @override
+  State<_TrackingText> createState() => _TrackingTextState();
+}
+
+class _TrackingTextState extends State<_TrackingText>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 620),
+  );
+
+  /// Set once the reveal has been started, so a later dependency change never
+  /// restarts it.
+  bool _started = false;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    if (AppMotion.isReduced(context)) {
+      _controller.value = 1;
+      return;
+    }
+    _controller.forward();
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final resting = widget.style.letterSpacing ?? 0;
+
+    return AnimatedBuilder(
+      animation: _controller,
+      builder: (context, _) {
+        final t = Curves.easeOutCubic.transform(_controller.value);
+        return Opacity(
+          opacity: t.clamp(0.0, 1.0),
+          child: Text(
+            widget.text,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: widget.style.copyWith(
+              letterSpacing: resting + _TrackingText.settle * (1 - t),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+/// The featured spotlight: an arch-topped photograph with the copy set over its
+/// lower half, drifting with the page the way the hero does.
+class _FeaturedCard extends StatelessWidget {
+  /// The spotlight's arch, capped rather than fully rounded.
+  ///
+  /// `AppRadius.arch` is a pill across the top, which on a card this wide
+  /// resolves to a curve as tall as the card itself: its left edge sweeps
+  /// through the copy block and cuts the overline's first letters away. A
+  /// fixed radius keeps the doorway shape while holding the curve clear of
+  /// the text at every system text size.
+  static const BorderRadius _arch = BorderRadius.vertical(
+    top: Radius.circular(180),
+  );
+
+  final ProductModel product;
+
+  /// The page's scroll offset, for the drift.
+  final ValueNotifier<double> scrollOffset;
+  final VoidCallback onTap;
+
+  const _FeaturedCard({
+    required this.product,
+    required this.scrollOffset,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final textScale = AppTextScale.factorOf(context);
+
+    return Semantics(
+      button: true,
+      label: '${product.title}, ${CurrencyFormatter.format(product.price)}',
+      child: PressableScale(
+        scaleDown: 0.97,
+        onTap: onTap,
+        child: ClipRRect(
+          borderRadius: _arch,
+          child: Container(
+            // The spotlight runs the full width of the page, the way the hero
+            // above it does — sized to its own copy it would stop short half
+            // way across a wide screen.
+            width: double.infinity,
+            height: (340 * textScale).clamp(330.0, 410.0),
+            decoration: const BoxDecoration(color: AppColors.paperDeep),
+            child: Stack(
+              alignment: Alignment.bottomCenter,
+              children: [
+                Positioned.fill(
+                  child: ScrollParallax(
+                    offset: scrollOffset,
+                    speed: 0.14,
+                    // No fade: the card sits below the hero, so a page-based
+                    // fade would wash the photograph out long before the card
+                    // ever reached the middle of the screen.
+                    overscan: true,
+                    child: KenBurns(
+                      from: 1.02,
+                      to: 1.12,
+                      drift: const Offset(0, -6),
+                      child: ArchImage(
+                        imageUrl: product.mainImage,
+                        borderRadius: _arch,
+                      ),
+                    ),
+                  ),
+                ),
+
+                // Scrim, so the copy always has something to sit on. The
+                // bottom half carries the whole copy block, so it darkens
+                // early: a pale overline over a bright photograph would
+                // otherwise read as paper on paper.
+                Positioned.fill(
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [0.0, 0.34, 1.0],
+                        colors: [
+                          Colors.transparent,
+                          AppColors.ink.withValues(alpha: 0.72),
+                          AppColors.ink.withValues(alpha: 0.95),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+
+                const Positioned.fill(
+                  child: LightSweep(
+                    delay: Duration(milliseconds: 700),
+                    color: AppColors.paper,
+                    spread: 0.3,
+                  ),
+                ),
+
+                // The arch also cuts the featured card's own corners away, so
+                // the price travels with the copy at the bottom rather than
+                // floating into a corner it would be clipped out of.
+                Positioned(
+                  // Pinned across the base of the card, so the copy starts on
+                  // the hero's own gutter instead of riding a block centred on
+                  // the width of its own text.
+                  left: 0,
+                  right: 0,
+                  bottom: 0,
+                  child: Padding(
+                    padding: const EdgeInsets.all(AppSpacing.lg),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.end,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Reveal(
+                          delay: const Duration(milliseconds: 160),
+                          duration: AppMotion.base,
+                          dy: 10,
+                          child: _TrackingText(
+                            text: 'FEATURED SELECTION',
+                            style: AppTypography.overline.copyWith(
+                              color: AppColors.terracottaOnInk,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Reveal(
+                          delay: const Duration(milliseconds: 180),
+                          duration: AppMotion.base,
+                          dy: 10,
+                          child: _FeaturedPriceTag(product: product),
+                        ),
+                        const SizedBox(height: AppSpacing.xs),
+                        Reveal(
+                          delay: const Duration(milliseconds: 240),
+                          duration: AppMotion.slow,
+                          dy: 16,
+                          child: Text(
+                            product.title,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: AppTypography.displaySmall.copyWith(
+                              color: AppColors.paper,
+                              fontSize: 25,
+                              height: 1.16,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: AppSpacing.md),
+                        Reveal(
+                          delay: const Duration(milliseconds: 320),
+                          duration: AppMotion.base,
+                          dy: 12,
+                          child: _PillCta(label: 'View piece', onTap: onTap),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The featured piece's price, on a paper tag over the photograph.
+class _FeaturedPriceTag extends StatelessWidget {
+  final ProductModel product;
+
+  const _FeaturedPriceTag({required this.product});
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 7),
+      decoration: BoxDecoration(
+        color: AppColors.paper.withValues(alpha: 0.94),
+        borderRadius: BorderRadius.circular(AppRadius.pill),
+        border: Border.all(color: AppColors.terracotta.withValues(alpha: 0.3)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.14),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.baseline,
+        textBaseline: TextBaseline.alphabetic,
+        children: [
+          Text(
+            CurrencyFormatter.format(product.price),
+            style: AppTypography.price.copyWith(fontSize: 14),
+          ),
+          if (product.hasDiscount) ...[
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              CurrencyFormatter.format(product.originalPrice),
+              style: AppTypography.priceOriginal.copyWith(fontSize: 11),
+            ),
+          ],
+        ],
+      ),
+    );
   }
 }
