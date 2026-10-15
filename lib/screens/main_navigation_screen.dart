@@ -96,10 +96,8 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     ),
   ];
 
-  /// Corner radius of the floating container.
-  ///
-  /// Kept at the file's top level with the rest of the bar's geometry, so the
-  /// pieces drawn around it — the pill, the aura, the sheen — share one source.
+  /// The tab showing now — which screen is on top, and the item the pill is
+  /// measured against.
   int _currentIndex = 0;
 
   /// Attached to the visible tab so we can tell when its drawer is open. Only
@@ -123,6 +121,16 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   /// between tabs. Before then it is placed rather than animated, so it never
   /// slides in from the bar's corner.
   bool _hasMeasured = false;
+
+  @override
+  void initState() {
+    super.initState();
+    // One watcher, started once. Scheduling this from build() instead would
+    // stack a fresh self-perpetuating callback on every rebuild — and the
+    // cart and wishlist providers rebuild this shell on every change — so a
+    // session would end up running a growing number of callbacks every frame.
+    _watchDrawer();
+  }
 
   /// Swaps tabs with a light haptic tick.
   ///
@@ -165,6 +173,10 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
   /// Watches the active tab's Scaffold for an open drawer.
   ///
+  /// The drawer is painted by the active tab's own Scaffold, so it always ends
+  /// up underneath this pill — hiding the pill while the drawer is open is what
+  /// makes the drawer appear on top.
+  ///
   /// `ScaffoldState` offers no open/close callback, so this re-checks after
   /// each frame and only rebuilds when the value actually changes.
   void _watchDrawer() {
@@ -180,11 +192,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
   Widget build(BuildContext context) {
     final cart = Provider.of<CartProvider>(context);
     final wishlist = Provider.of<WishlistProvider>(context);
-
-    // The drawer is painted by the active tab's own Scaffold, so it always
-    // ends up underneath this pill. Hiding the pill while it is open is what
-    // makes the drawer appear on top.
-    _watchDrawer();
 
     final screens = [
       HomeScreen(
