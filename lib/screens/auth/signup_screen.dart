@@ -181,7 +181,7 @@ class _SignupScreenState extends State<SignupScreen> {
   /// Arch-cropped collection image that heads the form.
   Widget _buildHeaderImage() {
     return ArchImage(
-      imageUrl: AppAssets.fallbackHeroImage,
+      imageUrl: AppAssets.heroBanner,
       width: double.infinity,
       height: 190,
       semanticLabel: 'The Almina Clothing collection',

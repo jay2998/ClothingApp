@@ -75,10 +75,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: const AlminaAppBar(
-        showLogo: false,
-        showBackButton: true,
-      ),
+      appBar: const AlminaAppBar(showLogo: false, showBackButton: true),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -360,7 +357,7 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Arch-cropped collection image that heads the form.
   Widget _buildHeaderImage() {
     return ArchImage(
-      imageUrl: AppAssets.fallbackHeroImage,
+      imageUrl: AppAssets.heroBanner,
       width: double.infinity,
       height: 190,
       semanticLabel: 'The Almina Clothing collection',

@@ -414,7 +414,7 @@ class _HomeScreenState extends State<HomeScreen> {
                     speed: 0.22,
                     fadeOver: 420,
                     child: KenBurns(
-                      child: ArchImage(imageUrl: AppAssets.fallbackHeroImage),
+                      child: ArchImage(imageUrl: AppAssets.heroBanner),
                     ),
                   ),
                 ),
