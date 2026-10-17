@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
@@ -6,8 +7,10 @@ import '../../core/constants/app_typography.dart';
 
 /// Full-width primary action. Ink fill, white label, 52px tall.
 ///
-/// Shows a spinner and blocks input while [isLoading] is true.
-class PrimaryButton extends StatelessWidget {
+/// Shows a spinner and blocks input while [isLoading] is true. The button
+/// lifts slightly when pressed and casts a soft shadow so it reads as a
+/// physical slab the shopper can push down.
+class PrimaryButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final bool isLoading;
@@ -32,35 +35,64 @@ class PrimaryButton extends StatelessWidget {
   });
 
   @override
+  State<PrimaryButton> createState() => _PrimaryButtonState();
+}
+
+class _PrimaryButtonState extends State<PrimaryButton> {
+  bool _pressed = false;
+
+  void _onTapDown(_) => setState(() => _pressed = true);
+  void _onTapUp(_) {
+    if (!widget.isLoading) HapticFeedback.lightImpact();
+    setState(() => _pressed = false);
+  }
+  void _onTapCancel() => setState(() => _pressed = false);
+
+  @override
   Widget build(BuildContext context) {
-    final fg = textColor ?? AppColors.textLight;
+    final fg = widget.textColor ?? AppColors.textLight;
+    final bg = widget.backgroundColor ?? AppColors.cta;
+    final scale = 1 - (0.04 * (_pressed ? 1 : 0));
+    final elevation = _pressed ? 0.0 : 6.0;
+    final shadow = _pressed
+        ? const Color(0x00000000)
+        : AppColors.ink.withValues(alpha: 0.25);
 
     return SizedBox(
-      width: isExpanded ? double.infinity : null,
-      // Minimum height only — the button grows with the text instead of
-      // overflowing when the system font size is increased.
+      width: widget.isExpanded ? double.infinity : null,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: height),
-        child: ElevatedButton(
-          onPressed: isLoading ? null : onPressed,
-          style: ElevatedButton.styleFrom(
-            backgroundColor: backgroundColor ?? AppColors.primary,
-            foregroundColor: fg,
-            disabledBackgroundColor: AppColors.surfaceSunken,
-            disabledForegroundColor: AppColors.textDisabled,
-            elevation: 0,
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
+        constraints: BoxConstraints(minHeight: widget.height),
+        child: GestureDetector(
+          onTapDown: widget.isLoading ? null : _onTapDown,
+          onTapUp: widget.isLoading ? null : _onTapUp,
+          onTapCancel: widget.isLoading ? null : _onTapCancel,
+          child: AnimatedScale(
+            scale: scale,
+            duration: const Duration(milliseconds: 80),
+            curve: Curves.easeOut,
+            child: ElevatedButton(
+              onPressed: widget.isLoading ? null : widget.onPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: bg,
+                foregroundColor: fg,
+                disabledBackgroundColor: AppColors.surfaceSunken,
+                disabledForegroundColor: AppColors.textDisabled,
+                elevation: elevation,
+                shadowColor: shadow,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                ),
+                textStyle: AppTypography.button.copyWith(color: fg),
+              ),
+              child: widget.isLoading
+                  ? _Loader(color: fg)
+                  : _Content(text: widget.text, icon: widget.icon, color: fg),
             ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(borderRadius),
-            ),
-            textStyle: AppTypography.button.copyWith(color: fg),
           ),
-          child: isLoading
-              ? _Loader(color: fg)
-              : _Content(text: text, icon: icon, color: fg),
         ),
       ),
     );
@@ -68,7 +100,10 @@ class PrimaryButton extends StatelessWidget {
 }
 
 /// Full-width outlined action. Soft border, ink label, 52px tall.
-class SecondaryButton extends StatelessWidget {
+///
+/// Lifts on press and warms the border toward terracotta so the tap reads as
+/// a deliberate brand answer.
+class SecondaryButton extends StatefulWidget {
   final String text;
   final VoidCallback? onPressed;
   final bool isLoading;
@@ -93,34 +128,61 @@ class SecondaryButton extends StatelessWidget {
   });
 
   @override
+  State<SecondaryButton> createState() => _SecondaryButtonState();
+}
+
+class _SecondaryButtonState extends State<SecondaryButton> {
+  bool _pressed = false;
+
+  void _onTapDown(_) => setState(() => _pressed = true);
+  void _onTapUp(_) {
+    if (!widget.isLoading) HapticFeedback.lightImpact();
+    setState(() => _pressed = false);
+  }
+  void _onTapCancel() => setState(() => _pressed = false);
+
+  @override
   Widget build(BuildContext context) {
-    final fg = textColor ?? AppColors.primary;
+    final fg = widget.textColor ?? AppColors.link;
+    final border = widget.borderColor ?? AppColors.borderStrong;
+    final scale = 1 - (0.04 * (_pressed ? 1 : 0));
+    final pressedBorder = _pressed ? AppColors.terracotta : border;
 
     return SizedBox(
-      width: isExpanded ? double.infinity : null,
+      width: widget.isExpanded ? double.infinity : null,
       child: ConstrainedBox(
-        constraints: BoxConstraints(minHeight: height),
-        child: OutlinedButton(
-          onPressed: isLoading ? null : onPressed,
-          style: OutlinedButton.styleFrom(
-            foregroundColor: fg,
-            disabledForegroundColor: AppColors.textDisabled,
-            side: BorderSide(
-              color: borderColor ?? AppColors.borderStrong,
-              width: 1,
+        constraints: BoxConstraints(minHeight: widget.height),
+        child: GestureDetector(
+          onTapDown: widget.isLoading ? null : _onTapDown,
+          onTapUp: widget.isLoading ? null : _onTapUp,
+          onTapCancel: widget.isLoading ? null : _onTapCancel,
+          child: AnimatedScale(
+            scale: scale,
+            duration: const Duration(milliseconds: 80),
+            curve: Curves.easeOut,
+            child: OutlinedButton(
+              onPressed: widget.isLoading ? null : widget.onPressed,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: fg,
+                disabledForegroundColor: AppColors.textDisabled,
+                side: BorderSide(
+                  color: pressedBorder,
+                  width: 1,
+                ),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: AppSpacing.lg,
+                  vertical: AppSpacing.sm,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(widget.borderRadius),
+                ),
+                textStyle: AppTypography.button.copyWith(color: fg),
+              ),
+              child: widget.isLoading
+                  ? _Loader(color: fg)
+                  : _Content(text: widget.text, icon: widget.icon, color: fg),
             ),
-            padding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.lg,
-              vertical: AppSpacing.sm,
-            ),
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(borderRadius),
-            ),
-            textStyle: AppTypography.button.copyWith(color: fg),
           ),
-          child: isLoading
-              ? _Loader(color: fg)
-              : _Content(text: text, icon: icon, color: fg),
         ),
       ),
     );

@@ -6,6 +6,7 @@ import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/product_model.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -19,6 +20,7 @@ import '../../widgets/common/trending_carousel.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
 import '../../widgets/common/offline_banner.dart';
 import '../../widgets/common/staggered_cell.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../../widgets/navigation/app_drawer.dart';
 import '../shop/product_detail_screen.dart';
 
@@ -67,7 +69,7 @@ class WishlistScreen extends StatelessWidget {
             onRetry: products.loadProducts,
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: AppRefreshIndicator(
               color: AppColors.terracotta,
               backgroundColor: AppColors.linen,
               onRefresh: () => wishlist.fetchWishlist(),
@@ -195,7 +197,7 @@ class WishlistScreen extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => ProductDetailScreen(product: product),
                 ),
               );
@@ -305,7 +307,7 @@ class WishlistScreen extends StatelessWidget {
             onOpen: (product) {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => ProductDetailScreen(product: product),
                 ),
               );
@@ -320,3 +322,5 @@ class WishlistScreen extends StatelessWidget {
     );
   }
 }
+
+

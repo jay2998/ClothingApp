@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import 'core/constants/app_layout.dart';
 import 'core/services/storage_service.dart';
 import 'core/theme/app_theme.dart';
+import 'core/theme/app_theme_scope.dart';
 import 'providers/auth_provider.dart';
 import 'providers/product_provider.dart';
 import 'providers/cart_provider.dart';
@@ -21,7 +22,8 @@ void main() async {
   // Initialize Storage Service (SharedPreferences & guest UUID)
   await StorageService.init();
 
-  // Set status bar icons to dark for luxury white background
+  // Set status bar icons to dark for the light canvas. AppThemeScope keeps
+  // them in step for the rest of the app's life (light ↔ dark switches).
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -62,14 +64,16 @@ class AlminaApp extends StatelessWidget {
           // exactly as it always has; the gutters take the theme's own page
           // colour, so dark mode frames itself too. [AppLayout.contentMaxWidth]
           // is the same figure full-bleed imagery measures its decode against.
-          builder: (context, child) => ColoredBox(
-            color: Theme.of(context).scaffoldBackgroundColor,
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(
-                  maxWidth: AppLayout.contentMaxWidth,
+          builder: (context, child) => AppThemeScope(
+            child: ColoredBox(
+              color: Theme.of(context).scaffoldBackgroundColor,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(
+                    maxWidth: AppLayout.contentMaxWidth,
+                  ),
+                  child: child ?? const SizedBox.shrink(),
                 ),
-                child: child ?? const SizedBox.shrink(),
               ),
             ),
           ),

@@ -72,7 +72,7 @@ class AppTheme {
       brightness: Brightness.light,
       scaffoldBackgroundColor: AppColors.linen,
       primaryColor: AppColors.ink,
-      colorScheme: const ColorScheme.light(
+      colorScheme: ColorScheme.light(
         primary: AppColors.ink,
         onPrimary: AppColors.paper,
         primaryContainer: AppColors.paperDeep,
@@ -118,7 +118,7 @@ class AppTheme {
         surfaceTintColor: Colors.transparent,
         centerTitle: true,
         titleTextStyle: AppTextStyles.titleMedium,
-        iconTheme: const IconThemeData(color: AppColors.textPrimary),
+        iconTheme: IconThemeData(color: AppColors.textPrimary),
       ),
 
       // Buttons — ink pills at 56px with paper labels
@@ -175,7 +175,7 @@ class AppTheme {
           highlightColor: AppColors.paperDeep,
         ),
       ),
-      floatingActionButtonTheme: const FloatingActionButtonThemeData(
+      floatingActionButtonTheme: FloatingActionButtonThemeData(
         backgroundColor: AppColors.ink,
         foregroundColor: AppColors.paper,
         elevation: 0,
@@ -212,7 +212,7 @@ class AppTheme {
         backgroundColor: AppColors.paper,
         selectedColor: AppColors.ink,
         disabledColor: AppColors.paperDeep,
-        side: const BorderSide(color: AppColors.line, width: 1),
+        side: BorderSide(color: AppColors.line, width: 1),
         labelStyle: AppTextStyles.buttonSmall,
         secondaryLabelStyle: AppTextStyles.buttonSmall.copyWith(
           color: AppColors.paper,
@@ -225,7 +225,7 @@ class AppTheme {
       ),
 
       // Surfaces: sheet, dialog, snackbar
-      bottomSheetTheme: const BottomSheetThemeData(
+      bottomSheetTheme: BottomSheetThemeData(
         backgroundColor: AppColors.paper,
         surfaceTintColor: Colors.transparent,
         modalBackgroundColor: AppColors.paper,
@@ -270,12 +270,12 @@ class AppTheme {
       ),
 
       // Structure
-      dividerTheme: const DividerThemeData(
+      dividerTheme: DividerThemeData(
         color: AppColors.divider,
         thickness: 1,
         space: 1,
       ),
-      iconTheme: const IconThemeData(color: AppColors.textPrimary, size: 24),
+      iconTheme: IconThemeData(color: AppColors.textPrimary, size: 24),
 
       // Motion
       pageTransitionsTheme: _pageTransitions,

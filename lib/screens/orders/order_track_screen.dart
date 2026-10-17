@@ -5,6 +5,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/order_model.dart';
 import '../../widgets/order/order_status_timeline.dart';
 import '../../widgets/common/almino_app_bar.dart';
@@ -59,7 +60,7 @@ class OrderTrackScreen extends StatelessWidget {
                 ),
                 child: Row(
                   children: [
-                    const Icon(
+                    Icon(
                       Icons.cancel_outlined,
                       color: AppColors.error,
                       size: 24,
@@ -156,7 +157,7 @@ class OrderTrackScreen extends StatelessWidget {
                 onPressed: () {
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
+                    AppPageRoute(
                       builder: (_) => OrderDetailScreen(
                         orderId: order.id,
                         initialOrder: order,
@@ -166,7 +167,7 @@ class OrderTrackScreen extends StatelessWidget {
                 },
                 style: OutlinedButton.styleFrom(
                   foregroundColor: AppColors.textPrimary,
-                  side: const BorderSide(color: AppColors.border),
+                  side: BorderSide(color: AppColors.border),
                   padding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.pill),

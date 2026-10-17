@@ -8,6 +8,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/product_model.dart';
 import '../../providers/product_provider.dart';
 import '../../widgets/common/almino_app_bar.dart';
@@ -26,6 +27,7 @@ import '../../widgets/common/scroll_visibility.dart';
 import '../../widgets/common/section_header.dart';
 import '../../widgets/common/staggered_cell.dart';
 import '../../widgets/common/stitch_divider.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
 import '../../widgets/navigation/app_drawer.dart';
@@ -142,7 +144,7 @@ class _HomeScreenState extends State<HomeScreen> {
   }) {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => ProductDetailScreen(product: product, heroTag: heroTag),
       ),
     );
@@ -173,7 +175,7 @@ class _HomeScreenState extends State<HomeScreen> {
   /// applies is handed to the shop tab, the same as a typed search.
   Future<void> _openSearch() async {
     final applied = await Navigator.of(context)
-        .push<String>(MaterialPageRoute(builder: (_) => const SearchScreen()));
+        .push<String>(AppPageRoute(builder: (_) => const SearchScreen()));
     if (applied == null || applied.isEmpty || !mounted) return;
     final productProvider = Provider.of<ProductProvider>(
       context,
@@ -200,7 +202,7 @@ class _HomeScreenState extends State<HomeScreen> {
       // to actually arrive on screen before it starts.
       body: ScrollVisibilityScope(
         pixels: _scrollOffset,
-        child: RefreshIndicator(
+        child: AppRefreshIndicator(
           color: AppColors.terracotta,
           backgroundColor: AppColors.paper,
           onRefresh: _handleRefresh,
@@ -438,9 +440,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 ),
 
                 // A band of light crossing the frame once the copy has landed.
-                const Positioned.fill(
+                Positioned.fill(
                   child: LightSweep(
-                    color: AppColors.paper,
+                    color: AppColors.textLight,
                     spread: 0.28,
                     angle: 0.6,
                   ),
@@ -504,7 +506,7 @@ class _HomeScreenState extends State<HomeScreen> {
                               TextSpan(
                                 text: 'Modern ',
                                 style: AppTypography.displaySmall.copyWith(
-                                  color: AppColors.paper,
+                                  color: AppColors.textLight,
                                   fontSize: 32,
                                   height: 1.12,
                                 ),
@@ -674,17 +676,38 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      ArchImage(
-                        imageUrl: imageFor(department.$3),
+                      Container(
                         width: _deptTileWidth,
                         height: _thumbHeight,
+                        decoration: BoxDecoration(
+                          borderRadius: AppRadius.xxlRadius,
+                          border: Border.all(
+                            color: AppColors.border.withValues(alpha: 0.5),
+                            width: 1,
+                          ),
+                          boxShadow: [
+                            BoxShadow(
+                              color: AppColors.shadow.withValues(alpha: 0.15),
+                              blurRadius: 12,
+                              offset: const Offset(0, 4),
+                            ),
+                          ],
+                        ),
+                        child: ClipRRect(
+                          borderRadius: AppRadius.xxlRadius,
+                          child: ArchImage(
+                            imageUrl: imageFor(department.$3),
+                            width: _deptTileWidth,
+                            height: _thumbHeight,
+                          ),
+                        ),
                       ),
                       const SizedBox(height: AppSpacing.xs),
                       Text(
                         department.$1,
                         style: AppTypography.titleSmall.copyWith(
                           fontSize: 13,
-                          color: AppColors.ink,
+                          color: AppColors.textPrimary,
                         ),
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
@@ -821,7 +844,7 @@ class _HomeScreenState extends State<HomeScreen> {
           padding: const EdgeInsets.fromLTRB(16, 0, 16, AppSpacing.sm),
           child: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.cloud_off_rounded,
                 size: 16,
                 color: AppColors.textMuted,
@@ -928,10 +951,10 @@ class _HomeScreenState extends State<HomeScreen> {
                         ),
                       ),
                     ),
-                    const Positioned.fill(
+                    Positioned.fill(
                       child: LightSweep(
                         delay: Duration(milliseconds: 900),
-                        color: AppColors.paper,
+                        color: AppColors.textLight,
                         spread: 0.22,
                       ),
                     ),
@@ -967,7 +990,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Text(
                               'The season,\nstyled slowly',
                               style: AppTypography.displaySmall.copyWith(
-                                color: AppColors.paper,
+                                color: AppColors.textLight,
                                 fontSize: 24,
                                 height: 1.2,
                               ),
@@ -981,7 +1004,7 @@ class _HomeScreenState extends State<HomeScreen> {
                             child: Text(
                               'A considered edit of layers, knits and outerwear.',
                               style: AppTypography.caption.copyWith(
-                                color: AppColors.paper.withValues(alpha: 0.8),
+                                color: AppColors.textLight.withValues(alpha: 0.8),
                               ),
                             ),
                           ),
@@ -1151,13 +1174,13 @@ class _SearchPillState extends State<_SearchPill> {
           focusNode: _focusNode,
           textInputAction: TextInputAction.search,
           onSubmitted: widget.onSubmitted,
-          style: AppTypography.bodyMedium.copyWith(color: AppColors.ink),
+          style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
           decoration: InputDecoration(
             hintText: 'Search Almina',
             hintStyle: AppTypography.bodyMedium.copyWith(
               color: AppColors.textMuted,
             ),
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.search,
               size: 20,
               color: AppColors.textMuted,
@@ -1166,7 +1189,7 @@ class _SearchPillState extends State<_SearchPill> {
             fillColor: AppColors.paper,
             isDense: true,
             contentPadding: const EdgeInsets.symmetric(vertical: 12),
-            border: const OutlineInputBorder(
+            border: OutlineInputBorder(
               borderRadius: AppRadius.pillRadius,
               borderSide: BorderSide(color: AppColors.line),
             ),
@@ -1200,7 +1223,7 @@ class _HeroBadge extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
       decoration: BoxDecoration(
-        color: AppColors.paper.withValues(alpha: 0.92),
+        color: AppColors.paper.withValues(alpha: 0.94),
         borderRadius: BorderRadius.circular(AppRadius.pill),
         border: Border.all(color: AppColors.terracotta.withValues(alpha: 0.35)),
         boxShadow: [
@@ -1219,7 +1242,7 @@ class _HeroBadge extends StatelessWidget {
           Text(
             label,
             style: AppTypography.badge.copyWith(
-              color: AppColors.ink,
+              color: AppColors.textPrimary,
               fontSize: 10,
               letterSpacing: 0.8,
               fontWeight: FontWeight.w600,
@@ -1264,15 +1287,15 @@ class _PillCta extends StatelessWidget {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: AppTypography.button.copyWith(color: AppColors.paper),
+                  style: AppTypography.button.copyWith(color: AppColors.textLight),
                 ),
               ),
               const SizedBox(width: AppSpacing.xs),
               _Nudge(
-                child: const Icon(
+                child: Icon(
                   Icons.arrow_forward_rounded,
                   size: 16,
-                  color: AppColors.paper,
+                  color: AppColors.textLight,
                 ),
               ),
             ],
@@ -1457,7 +1480,20 @@ class _FeaturedCard extends StatelessWidget {
             // way across a wide screen.
             width: double.infinity,
             height: (340 * textScale).clamp(330.0, 410.0),
-            decoration: const BoxDecoration(color: AppColors.paperDeep),
+            decoration: BoxDecoration(
+              color: AppColors.paperDeep,
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.4),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.shadow.withValues(alpha: 0.12),
+                  blurRadius: 14,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
             child: Stack(
               alignment: Alignment.bottomCenter,
               children: [
@@ -1508,10 +1544,10 @@ class _FeaturedCard extends StatelessWidget {
                   ),
                 ),
 
-                const Positioned.fill(
+                Positioned.fill(
                   child: LightSweep(
                     delay: Duration(milliseconds: 700),
-                    color: AppColors.paper,
+                    color: AppColors.textLight,
                     spread: 0.3,
                   ),
                 ),
@@ -1561,7 +1597,7 @@ class _FeaturedCard extends StatelessWidget {
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
                             style: AppTypography.displaySmall.copyWith(
-                              color: AppColors.paper,
+                              color: AppColors.textLight,
                               fontSize: 25,
                               height: 1.16,
                             ),
@@ -1630,3 +1666,5 @@ class _FeaturedPriceTag extends StatelessWidget {
     );
   }
 }
+
+

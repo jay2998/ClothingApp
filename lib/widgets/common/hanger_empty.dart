@@ -5,7 +5,7 @@ import '../../core/constants/app_typography.dart';
 /// A line-drawn clothes hanger, for empty states.
 class HangerEmpty extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
   final double strokeWidth;
 
   /// Optional caption set under the illustration.
@@ -14,7 +14,7 @@ class HangerEmpty extends StatelessWidget {
   const HangerEmpty({
     super.key,
     this.size = 120,
-    this.color = AppColors.ink,
+    this.color,
     this.strokeWidth = 1.4,
     this.caption,
   });
@@ -32,7 +32,7 @@ class HangerEmpty extends StatelessWidget {
             width: size,
             child: CustomPaint(
               painter: _HangerPainter(
-                color: color,
+                color: color ?? AppColors.textPrimary,
                 strokeWidth: strokeWidth,
               ),
             ),

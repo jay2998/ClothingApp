@@ -13,6 +13,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/product_model.dart';
 import '../../models/review_model.dart';
 import '../../providers/cart_provider.dart';
@@ -169,7 +170,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                AppPageRoute(builder: (_) => const LoginScreen()),
               );
             },
           ),
@@ -195,7 +196,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       await _fetchReviews();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Review submitted! Thank you.'),
             backgroundColor: AppColors.success,
           ),
@@ -204,7 +205,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     } catch (_) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text('Could not submit review.'),
             backgroundColor: AppColors.error,
           ),
@@ -321,7 +322,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     if (success) {
       Navigator.push(
         context,
-        MaterialPageRoute(builder: (_) => const CheckoutScreen()),
+        AppPageRoute(builder: (_) => const CheckoutScreen()),
       );
     } else {
       final cart = Provider.of<CartProvider>(context, listen: false);
@@ -361,7 +362,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   void _openBag() {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => CartScreen(
           onNavigateToShop: () => Navigator.pop(context),
           onNavigateTab: (_) => Navigator.pop(context),
@@ -411,7 +412,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
             const SizedBox(height: AppSpacing.md),
             Table(
               border: TableBorder.all(color: AppColors.border, width: 1),
-              children: const [
+              children: [
                 TableRow(
                   decoration: BoxDecoration(color: AppColors.surfaceAlt),
                   children: [
@@ -609,7 +610,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               memCacheWidth: 200,
               errorWidget: (context, url, error) => Container(
                 color: AppColors.paperDeep,
-                child: const Icon(
+                child: Icon(
                   Icons.checkroom_outlined,
                   color: AppColors.textMuted,
                   size: 20,
@@ -698,7 +699,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       child: DecoratedBox(
         // A neutral base rather than the scaffold's ink, so the frame behind a
         // slow or missing image reads as paper instead of a dark strip.
-        decoration: const BoxDecoration(color: AppColors.paperDeep),
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.paperDeep,
+              AppColors.paperDeep.withValues(alpha: 0.95),
+            ],
+          ),
+        ),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -718,13 +728,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                     // The frame is one screen; the source need not be the
                     // whole of the photograph it is scaled down into.
                     memCacheWidth: 1600,
-                    placeholder: (context, url) => const ShimmerLoading(
+                    placeholder: (context, url) => ShimmerLoading(
                       child: ShimmerBox(
                         borderRadius: 0,
                         color: AppColors.paperDeep,
                       ),
                     ),
-                    errorWidget: (context, url, error) => const ColoredBox(
+                    errorWidget: (context, url, error) => ColoredBox(
                       color: AppColors.paperDeep,
                       child: Center(
                         child: Icon(
@@ -762,7 +772,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                   child: Text(
                     'SOLD OUT',
                     style: AppTypography.badge.copyWith(
-                      color: AppColors.paper,
+                      color: AppColors.textLight,
                       fontSize: 9.5,
                     ),
                   ),
@@ -786,8 +796,8 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                       width: _selectedImageIndex == i ? 22 : 6,
                       decoration: BoxDecoration(
                         color: _selectedImageIndex == i
-                            ? AppColors.paper
-                            : AppColors.paper.withValues(alpha: 0.45),
+                            ? AppColors.textLight
+                            : AppColors.textLight.withValues(alpha: 0.45),
                         borderRadius: BorderRadius.circular(3),
                       ),
                     ),
@@ -821,7 +831,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                             : Icons.favorite_border_rounded,
                         iconColor: isWishlisted
                             ? AppColors.terracotta
-                            : AppColors.ink,
+                            : AppColors.textPrimary,
                         semanticLabel: isWishlisted
                             ? 'Remove from wishlist'
                             : 'Add to wishlist',
@@ -844,11 +854,18 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
 
   Widget _buildSheet(ScrollController controller) {
     return Container(
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.paper,
         borderRadius: BorderRadius.vertical(
           top: Radius.circular(AppRadius.card),
         ),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.12),
+            blurRadius: 24,
+            offset: const Offset(0, -8),
+          ),
+        ],
       ),
       clipBehavior: Clip.antiAlias,
       child: ListView(
@@ -949,7 +966,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               Text(
                 _product.rating.toStringAsFixed(1),
                 style: AppTypography.caption.copyWith(
-                  color: AppColors.ink,
+                  color: AppColors.textPrimary,
                   fontWeight: FontWeight.w700,
                 ),
               ),
@@ -1149,10 +1166,10 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
     return _CollapsibleSection(
       title: 'Reviews',
       trailing: _isLoadingReviews
-          ? const SizedBox(
+          ? SizedBox(
               height: 2,
               width: 24,
-              child: AppLoadingLine(color: AppColors.ink),
+              child: AppLoadingLine(color: AppColors.textPrimary),
             )
           : Text('${_reviews.length}', style: AppTypography.caption),
       child: Column(
@@ -1164,7 +1181,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
               style: AppTypography.bodyMedium,
             )
           else
-            ..._reviews
+                    ..._reviews
                 .take(3)
                 .map(
                   (r) => Container(
@@ -1173,6 +1190,17 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                     decoration: BoxDecoration(
                       color: AppColors.paperDeep,
                       borderRadius: BorderRadius.circular(AppRadius.sm),
+                      border: Border.all(
+                        color: AppColors.border.withValues(alpha: 0.4),
+                        width: 1,
+                      ),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 8,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -1253,7 +1281,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                       onTap: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          AppPageRoute(
                             builder: (_) => ProductDetailScreen(
                               product: product,
                               heroTag: tag,
@@ -1317,6 +1345,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
         color: AppColors.paper,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.border),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1351,7 +1386,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
           TextField(
             controller: _commentController,
             maxLines: 3,
-            decoration: const InputDecoration(
+            decoration: InputDecoration(
               hintText: 'How did this item fit? What did you love about it?',
               filled: true,
               fillColor: AppColors.paperDeep,
@@ -1380,6 +1415,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       decoration: BoxDecoration(
         color: AppColors.paper,
         border: Border(top: BorderSide(color: AppColors.line)),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.1),
+            blurRadius: 16,
+            offset: const Offset(0, -4),
+          ),
+        ],
       ),
       child: SafeArea(
         top: false,
@@ -1505,7 +1547,7 @@ class _BuyItNowButton extends StatelessWidget {
               ),
             ),
             child: isLoading
-                ? const SizedBox(
+                ? SizedBox(
                     height: 14,
                     width: 14,
                     child: CircularProgressIndicator(
@@ -1562,7 +1604,7 @@ class _ImageOverlayButton extends StatelessWidget {
               height: 38,
               width: 38,
               decoration: BoxDecoration(
-                color: AppColors.primary.withValues(alpha: 0.45),
+                color: AppColors.link.withValues(alpha: 0.45),
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
@@ -1656,7 +1698,7 @@ class _ZoomViewerState extends State<_ZoomViewer> {
                     // One screen at up to 4x zoom still cannot show more than
                     // this; the source need not be held in full.
                     memCacheWidth: 1600,
-                    errorWidget: (context, url, error) => const Icon(
+                    errorWidget: (context, url, error) => Icon(
                       Icons.checkroom,
                       size: 48,
                       color: AppColors.textMuted,
@@ -1720,3 +1762,4 @@ class _ZoomViewerState extends State<_ZoomViewer> {
     );
   }
 }
+

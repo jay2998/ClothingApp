@@ -8,6 +8,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/cart_model.dart';
 import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
@@ -16,6 +17,7 @@ import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/empty_illustrations.dart';
 import '../../widgets/common/empty_state.dart';
 import '../../widgets/common/trending_carousel.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../auth/login_screen.dart';
 import '../info/contact_screen.dart';
 import '../shop/product_detail_screen.dart';
@@ -67,7 +69,7 @@ class OrdersScreen extends StatelessWidget {
           onAction: () {
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const LoginScreen()),
+              AppPageRoute(builder: (_) => const LoginScreen()),
             );
           },
         ),
@@ -85,7 +87,7 @@ class OrdersScreen extends StatelessWidget {
       ),
       // Skeleton while loading, then a failure with Retry, and only an empty
       // state once a load has actually come back with nothing.
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         color: AppColors.terracotta,
         backgroundColor: AppColors.surface,
         onRefresh: () => orderProvider.fetchOrders(),
@@ -149,7 +151,7 @@ class OrdersScreen extends StatelessWidget {
                 _skeletonBlock(width: 46, height: 46, radius: AppRadius.sm),
               ],
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
               child: Divider(height: 1, color: AppColors.borderLight),
             ),
@@ -209,7 +211,7 @@ class OrdersScreen extends StatelessWidget {
                 : () {
                     Navigator.push(
                       context,
-                      MaterialPageRoute(builder: (_) => const ContactScreen()),
+                      AppPageRoute(builder: (_) => const ContactScreen()),
                     );
                   },
           ),
@@ -231,7 +233,7 @@ class OrdersScreen extends StatelessWidget {
         onTap: () {
           Navigator.push(
             context,
-            MaterialPageRoute(
+            AppPageRoute(
               builder: (_) =>
                   OrderDetailScreen(orderId: order.id, initialOrder: order),
             ),
@@ -270,7 +272,7 @@ class OrdersScreen extends StatelessWidget {
                 const SizedBox(height: AppSpacing.sm),
                 _ThumbnailStrip(items: items),
               ],
-              const Padding(
+              Padding(
                 padding: EdgeInsets.symmetric(vertical: AppSpacing.sm),
                 child: Divider(height: 1, color: AppColors.borderLight),
               ),
@@ -287,14 +289,14 @@ class OrdersScreen extends StatelessWidget {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          AppPageRoute(
                             builder: (_) => OrderTrackScreen(order: order),
                           ),
                         );
                       },
                       style: OutlinedButton.styleFrom(
                         foregroundColor: AppColors.textPrimary,
-                        side: const BorderSide(color: AppColors.border),
+                        side: BorderSide(color: AppColors.border),
                         padding: const EdgeInsets.symmetric(
                           horizontal: AppSpacing.md,
                         ),
@@ -337,7 +339,7 @@ class OrdersScreen extends StatelessWidget {
             onOpen: (product) {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => ProductDetailScreen(product: product),
                 ),
               );
@@ -403,7 +405,7 @@ class _Thumb extends StatelessWidget {
       height: 46,
       color: AppColors.paperDeep,
       alignment: Alignment.center,
-      child: const Icon(
+      child: Icon(
         Icons.checkroom_outlined,
         size: 18,
         color: AppColors.textMuted,
@@ -463,3 +465,5 @@ class _StatusPill extends StatelessWidget {
     );
   }
 }
+
+

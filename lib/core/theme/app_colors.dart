@@ -7,32 +7,73 @@ import 'package:flutter/material.dart';
 /// ([night] canvas, [nightText] cream, [forestLight] accent) drives the dark
 /// theme.
 ///
+/// **Brightness-aware tokens.** Every token that is *only* meaningful as "the
+/// page", "a card", "text on it" or "a hairline" is a [isDark] getter: it
+/// returns the warm value in the light theme and the night value in the dark
+/// theme. The flip happens here, at the token, so the ~500 call sites that
+/// spell `AppColors.paper` / `AppColors.textPrimary` restyle together without
+/// threading a `BuildContext` through them.
+///
+/// Tokens that carry *meaning* rather than *theme* stay `const`: brand fills
+/// ([ink], [primary], [terracotta]), on-ink foregrounds ([textLight]), the
+/// third-party brand colours and the product [fabricSwatches] (a swatch must
+/// always show the garment's real colour).
+///
+/// The active flag is written by `AppThemeScope` before either theme's
+/// subtree builds.
+///
 /// Every legacy name is kept and mapped onto this palette, so the app restyles
 /// without touching call sites.
 class AppColors {
   AppColors._();
 
+  /// Whether the dark theme is the one on screen.
+  ///
+  /// Written by `AppThemeScope` (the `MaterialApp.builder` wrapper) on every
+  /// theme resolution, so tokens read correctly during the very build that
+  /// follows a light↔dark switch. Defaults to `false` (light), which keeps
+  /// widget tests that never mount the app on the warm palette.
+  static bool isDark = false;
+
   // ---------------------------------------------------------------------------
-  // Canvas & surfaces
+  // Canvas & surfaces — warm by day, charcoal by night
   // ---------------------------------------------------------------------------
+
+  /// Dark-mode page background.
+  static const Color night = Color(0xFF1A1A18);
 
   /// Page background.
-  static const Color linen = Color(0xFFF3EEE4);
+  static const Color _linen = Color(0xFFF3EEE4);
+  static Color get linen => isDark ? night : _linen;
+
+  /// Dark-mode card, sheet and dialog surface.
+  static const Color nightSurface = Color(0xFF23231F);
 
   /// Card, sheet and dialog surface.
-  static const Color paper = Color(0xFFFBF8F2);
+  static const Color _paper = Color(0xFFFBF8F2);
+  static Color get paper => isDark ? nightSurface : _paper;
+
+  /// Dark-mode quiet fill — image placeholders, tracks, inert chips.
+  static const Color nightSurfaceAlt = Color(0xFF2C2C26);
 
   /// Quiet fill — image placeholders, tracks, inert chips.
-  static const Color paperDeep = Color(0xFFF1EADC);
+  static const Color _paperDeep = Color(0xFFF1EADC);
+  static Color get paperDeep => isDark ? nightSurfaceAlt : _paperDeep;
+
+  /// Dark-mode deeper fill for pressed or sunken blocks.
+  static const Color nightSunken = Color(0xFF151513);
 
   /// Deeper fill for pressed or sunken blocks.
-  static const Color paperSunken = Color(0xFFE7DFD0);
+  static const Color _paperSunken = Color(0xFFE7DFD0);
+  static Color get paperSunken => isDark ? nightSunken : _paperSunken;
 
   // ---------------------------------------------------------------------------
   // Brand
   // ---------------------------------------------------------------------------
 
-  /// The mark. Also the default text and the button fill.
+  /// The mark. Also the default button fill. Always the same value — an ink
+  /// button reads as the brand by day and stays a deliberate dark slab by
+  /// night (its label is [textLight], which never flips).
   static const Color ink = Color(0xFF16221C);
 
   /// Lifted ink for secondary emphasis.
@@ -50,6 +91,19 @@ class AppColors {
   /// Warm gold accent for rules, stars and decorative marks. Not for text.
   static const Color saffron = Color(0xFFD9A441);
 
+  /// Accent *text* and icons (links, active icons, the sort/filter glyphs).
+  ///
+  /// [primary] is the ink **fill** and never changes; this is its readable
+  /// counterpart — ink on paper, forest light on charcoal.
+  static Color get link => isDark ? forestLight : ink;
+
+  /// Filled-slab backgrounds: primary buttons, selected chips, drawer CTAs.
+  ///
+  /// The same near-black ink by day; the dark theme's forest by night so a
+  /// button still separates from the charcoal canvas (cream labels clear
+  /// 5.6:1 on it). Barriers, snackbars and scrims keep [primary].
+  static Color get cta => isDark ? forest : ink;
+
   // ---------------------------------------------------------------------------
   // Dark theme — charcoal canvas, cream text, forest accents
   //
@@ -57,23 +111,14 @@ class AppColors {
   // charcoal canvas, rather than the warm terracotta used in the light theme.
   // ---------------------------------------------------------------------------
 
-  /// Dark-mode page background.
-  static const Color night = Color(0xFF1A1A18);
-
-  /// Dark-mode card, sheet and dialog surface.
-  static const Color nightSurface = Color(0xFF23231F);
-
-  /// Dark-mode quiet fill — placeholders, tracks, inert chips.
-  static const Color nightSurfaceAlt = Color(0xFF2C2C26);
-
-  /// Dark-mode deeper fill for pressed or sunken blocks.
-  static const Color nightSunken = Color(0xFF151513);
-
   /// Dark-mode hairline.
   static const Color nightLine = Color(0xFF3A3A33);
 
   /// Dark-mode soft hairline.
   static const Color nightLineSoft = Color(0xFF2F2F29);
+
+  /// Dark-mode strong hairline.
+  static const Color nightLineStrong = Color(0xFF4A4A41);
 
   /// Dark-mode primary text — cream on charcoal.
   static const Color nightText = Color(0xFFF2ECDF);
@@ -103,73 +148,107 @@ class AppColors {
   // Hairlines
   // ---------------------------------------------------------------------------
 
-  static const Color line = Color(0xFFDDD3C2);
-  static const Color lineSoft = Color(0xFFE8E0D0);
-  static const Color lineStrong = Color(0xFFCFC3AE);
+  static const Color _line = Color(0xFFDDD3C2);
+  static Color get line => isDark ? nightLine : _line;
+
+  static const Color _lineSoft = Color(0xFFE8E0D0);
+  static Color get lineSoft => isDark ? nightLineSoft : _lineSoft;
+
+  static const Color _lineStrong = Color(0xFFCFC3AE);
+  static Color get lineStrong => isDark ? nightLineStrong : _lineStrong;
 
   // ---------------------------------------------------------------------------
   // Tiles — soft colour fields for chips, category blocks and empty states
+  //
+  // Muted to charcoal-tinted fields at night so a tile still reads as a
+  // colour field without glaring. Their label text runs through [textPrimary],
+  // which flips with them.
   // ---------------------------------------------------------------------------
 
-  static const Color tileRose = Color(0xFFEFD9D0);
-  static const Color tileSage = Color(0xFFDCE3D5);
-  static const Color tileSand = Color(0xFFE9DFCF);
+  static const Color _tileRose = Color(0xFFEFD9D0);
+  static Color get tileRose => isDark ? const Color(0xFF43312C) : _tileRose;
+
+  static const Color _tileSage = Color(0xFFDCE3D5);
+  static Color get tileSage => isDark ? const Color(0xFF2F3A31) : _tileSage;
+
+  static const Color _tileSand = Color(0xFFE9DFCF);
+  static Color get tileSand => isDark ? const Color(0xFF3B3629) : _tileSand;
 
   // ---------------------------------------------------------------------------
   // Legacy aliases — kept so existing call sites keep working
   // ---------------------------------------------------------------------------
 
-  /// Near-black brand colour. Maps to [ink].
+  /// Near-black brand colour. Maps to [ink]. A fill, so it never flips.
   static const Color primary = ink;
 
   static const Color secondary = inkSoft;
 
   /// App canvas. Maps to [linen].
-  static const Color background = linen;
+  static Color get background => linen;
 
   /// Card / sheet surface. Maps to [paper].
-  static const Color surface = paper;
+  static Color get surface => paper;
 
-  static const Color surfaceAlt = tileSand;
-  static const Color surfaceMuted = paperDeep;
-  static const Color surfaceSunken = paperSunken;
-  static const Color surfaceInverse = ink;
+  static Color get surfaceAlt => tileSand;
+  static Color get surfaceMuted => paperDeep;
+  static Color get surfaceSunken => paperSunken;
 
-  static const Color accentGold = saffron;
-  static const Color accentGoldLight = tileSand;
+  /// Inverted fill (ink slab) and, at night, its cream counterpart for
+  /// surfaces that must jump off the charcoal canvas.
+  static Color get surfaceInverse => isDark ? nightText : ink;
+
+  static Color get accentGold => saffron;
+  static Color get accentGoldLight => tileSand;
   static const Color accentGoldDark = terracotta;
-  static const Color accentGoldBorder = line;
+  static Color get accentGoldBorder => line;
 
-  static const Color textPrimary = ink;
-  static const Color textSecondary = Color(0xFF525C55);
-  static const Color textMuted = Color(0xFF5A625B);
-  static const Color textLight = paper;
-  static const Color textOnGold = paper;
-  static const Color textDisabled = Color(0xFFC4BCAC);
+  static Color get textPrimary => isDark ? nightText : ink;
+  static Color get textSecondary =>
+      isDark ? nightTextSecondary : const Color(0xFF525C55);
+  static Color get textMuted =>
+      isDark ? nightTextMuted : const Color(0xFF5A625B);
 
-  static const Color border = line;
-  static const Color borderLight = lineSoft;
-  static const Color borderStrong = lineStrong;
-  static const Color divider = line;
+  /// Foreground on ink/forest fills. **Never flips** — a filled button, the
+  /// selected size chip and the dark zoom viewer always want cream text.
+  /// (This is [paper]'s value spelled out so [paper] can become a getter.)
+  static const Color textLight = Color(0xFFFBF8F2);
+  static const Color textOnGold = Color(0xFFFBF8F2);
+  static Color get textDisabled =>
+      isDark ? nightTextDisabled : const Color(0xFFC4BCAC);
+
+  static Color get border => line;
+  static Color get borderLight => lineSoft;
+  static Color get borderStrong => lineStrong;
+  static Color get divider => line;
 
   // ---------------------------------------------------------------------------
-  // Status — tuned to sit quietly inside the warm palette
+  // Status — tuned to sit quietly inside the warm palette by day, and lifted
+  // onto dark containers by night so an error never disappears into the canvas
   // ---------------------------------------------------------------------------
 
-  static const Color success = Color(0xFF2E6B4E);
-  static const Color successBg = Color(0xFFE4EFE6);
+  static Color get success =>
+      isDark ? forestLight : const Color(0xFF2E6B4E);
+  static Color get successBg =>
+      isDark ? forestContainer : const Color(0xFFE4EFE6);
 
-  static const Color error = Color(0xFFA6382A);
-  static const Color errorBg = Color(0xFFF8E7E2);
+  static Color get error =>
+      isDark ? const Color(0xFFE9A092) : const Color(0xFFA6382A);
+  static Color get errorBg =>
+      isDark ? const Color(0xFF35231F) : const Color(0xFFF8E7E2);
 
   /// Darkened so it clears 4.5:1 on the tile colours too.
-  static const Color warning = Color(0xFF80560F);
-  static const Color warningBg = Color(0xFFF5EDDA);
+  static Color get warning =>
+      isDark ? const Color(0xFFE3BE79) : const Color(0xFF80560F);
+  static Color get warningBg =>
+      isDark ? const Color(0xFF332E1F) : const Color(0xFFF5EDDA);
 
-  static const Color warningDark = Color(0xFF9A4A22);
+  static Color get warningDark =>
+      isDark ? const Color(0xFFF0C88A) : const Color(0xFF9A4A22);
 
-  static const Color info = Color(0xFF37576B);
-  static const Color infoBg = Color(0xFFE5EDF0);
+  static Color get info =>
+      isDark ? const Color(0xFFA9C9DC) : const Color(0xFF37576B);
+  static Color get infoBg =>
+      isDark ? const Color(0xFF1F2A31) : const Color(0xFFE5EDF0);
 
   // ---------------------------------------------------------------------------
   // Third-party brand-exact colours
@@ -186,9 +265,12 @@ class AppColors {
   // Brand mark
   // ---------------------------------------------------------------------------
 
-  static const Color logoInk = ink;
+  /// The wordmark's ink — cream by night so [AppLogo] stays legible on the
+  /// charcoal canvas.
+  static Color get logoInk => isDark ? nightText : ink;
   static const Color logoRule = Color(0xFFC9B896);
-  static const Color logoMuted = Color(0xFF7A7F79);
+  static Color get logoMuted =>
+      isDark ? nightTextMuted : const Color(0xFF7A7F79);
 
   // ---------------------------------------------------------------------------
   // Effects
@@ -196,8 +278,10 @@ class AppColors {
 
   static const Color scrim = Color(0x99000000);
   static const Color shadow = Color(0x14000000);
-  static const Color skeleton = Color(0xFFEDE7DA);
-  static const Color skeletonHighlight = Color(0xFFF7F2E8);
+  static Color get skeleton =>
+      isDark ? nightSurfaceAlt : const Color(0xFFEDE7DA);
+  static Color get skeletonHighlight =>
+      isDark ? const Color(0xFF34342D) : const Color(0xFFF7F2E8);
 
   // ---------------------------------------------------------------------------
   // Bottom navigation
@@ -206,17 +290,22 @@ class AppColors {
   // ink pill, so its colours live here rather than being repeated as literals.
   // ---------------------------------------------------------------------------
 
-  /// Translucent cream fill of the floating bar (80%).
-  static const Color navGlass = Color(0xCCF7F1E6);
+  /// Translucent cream fill of the floating bar (80%) by day; a charcoal
+  /// glass by night so the bar melts into the canvas.
+  static Color get navGlass =>
+      isDark ? const Color(0xCC232320) : const Color(0xCCF7F1E6);
 
   /// Active icon and label on the dark pill.
   static const Color navCream = Color(0xFFF7F1E6);
 
-  /// Idle icon on the translucent cream bar.
-  static const Color navInactive = Color(0xFF6F675E);
+  /// Idle icon on the bar — warm grey by day, cream-muted by night.
+  static Color get navInactive =>
+      isDark ? nightTextMuted : const Color(0xFF6F675E);
 
-  /// The dark active pill.
-  static const Color navPill = Color(0xFF14201A);
+  /// The active pill — dark ink by day, lifted charcoal by night so it still
+  /// separates from the glass.
+  static Color get navPill =>
+      isDark ? const Color(0xFF3A3A33) : const Color(0xFF14201A);
 
   /// Terracotta count badge on the bag tab.
   static const Color navBadge = Color(0xFFC4623F);
@@ -226,6 +315,7 @@ class AppColors {
   //
   // Colour names come from the product data; these are their presentation
   // values. Anything unrecognised falls back to [lineStrong].
+  // Never flips: a swatch must show the garment's real colour in either theme.
   // ---------------------------------------------------------------------------
 
   static const Map<String, Color> fabricSwatches = <String, Color>{

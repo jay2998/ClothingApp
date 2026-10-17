@@ -145,7 +145,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             label: 'Email Address',
             hintText: 'name@example.com',
             keyboardType: TextInputType.emailAddress,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.email_outlined,
               size: 20,
               color: AppColors.textMuted,
@@ -173,11 +173,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Container(
           height: 70,
           width: 70,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.successBg,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.mark_email_read_outlined,
             size: 36,
             color: AppColors.success,

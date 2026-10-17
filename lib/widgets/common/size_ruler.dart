@@ -135,7 +135,7 @@ class SizeRuler extends StatelessWidget {
                   color: isUnavailable
                       ? AppColors.textDisabled
                       : (isSelected
-                          ? AppColors.paper
+                          ? AppColors.textLight
                           : AppColors.textSecondary),
                   decoration: isUnavailable
                       ? TextDecoration.lineThrough
@@ -159,7 +159,7 @@ class SizeRuler extends StatelessWidget {
     final isUnavailable = unavailable.contains(size);
     final tickColor = isUnavailable
         ? AppColors.textDisabled
-        : (isSelected ? AppColors.ink : AppColors.lineStrong);
+        : (isSelected ? AppColors.textPrimary : AppColors.lineStrong);
 
     return Semantics(
       button: !isUnavailable,
@@ -210,7 +210,7 @@ class SizeRuler extends StatelessWidget {
                       color: isUnavailable
                           ? AppColors.textDisabled
                           : (isSelected
-                              ? AppColors.paper
+                              ? AppColors.textLight
                               : AppColors.textSecondary),
                       decoration: isUnavailable
                           ? TextDecoration.lineThrough

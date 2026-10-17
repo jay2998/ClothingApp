@@ -127,7 +127,7 @@ class _Step extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final isDone = isCompleted || isCurrent;
-    final dotColor = isDone ? AppColors.primary : AppColors.border;
+    final dotColor = isDone ? AppColors.cta : AppColors.border;
     final iconColor = isDone ? AppColors.textLight : AppColors.textMuted;
 
     final String subtitle;
@@ -169,7 +169,7 @@ class _Step extends StatelessWidget {
                   child: Container(
                     width: 1.5,
                     margin: const EdgeInsets.symmetric(vertical: 2),
-                    color: isCompleted ? AppColors.primary : AppColors.border,
+                    color: isCompleted ? AppColors.cta : AppColors.border,
                   ),
                 ),
             ],

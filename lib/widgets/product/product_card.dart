@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
@@ -20,7 +22,7 @@ import '../common/reveal.dart';
 import '../common/shimmer_loading.dart';
 
 /// The tile colours a card's imagery sits on, in rotation.
-const _tileColors = <Color>[
+final _tileColors = <Color>[
   AppColors.tileRose,
   AppColors.tileSage,
   AppColors.tileSand,
@@ -96,9 +98,24 @@ class ProductCard extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AspectRatio(
-                aspectRatio: 3 / 4,
-                child: ClipRRect(
+        AspectRatio(
+          aspectRatio: 3 / 4,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.xxlRadius,
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.5),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.shadow.withValues(alpha: 0.18),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: ClipRRect(
                   borderRadius: AppRadius.xxlRadius,
                   child: Stack(
                     fit: StackFit.expand,
@@ -121,7 +138,7 @@ class ProductCard extends StatelessWidget {
                           left: 8,
                           child: _StatusPill(
                             label: 'Sale -${product.discountPercentage}%',
-                            backgroundColor: AppColors.paper,
+                            backgroundColor: AppColors.textLight,
                             textColor: AppColors.ink,
                           ),
                         ),
@@ -148,6 +165,7 @@ class ProductCard extends StatelessWidget {
                     ],
                   ),
                 ),
+              ),
               ),
               const SizedBox(height: AppSpacing.sm),
               // The copy lands a beat after the imagery, so the card reads as
@@ -183,7 +201,7 @@ class ProductCard extends StatelessWidget {
         memCacheHeight: 600,
         placeholder: (context, url) =>
             const ShimmerLoading(child: ShimmerBox(borderRadius: 0)),
-        errorWidget: (context, url, error) => const Center(
+        errorWidget: (context, url, error) => Center(
           child: Icon(
             Icons.image_not_supported_outlined,
             color: AppColors.textMuted,
@@ -199,10 +217,10 @@ class ProductCard extends StatelessWidget {
   Widget _buildSoldOutScrim() {
     return ColoredBox(
       color: AppColors.ink.withValues(alpha: 0.45),
-      child: const Center(
+      child: Center(
         child: _StatusPill(
           label: 'Sold out',
-          backgroundColor: AppColors.paper,
+          backgroundColor: AppColors.textLight,
           textColor: AppColors.ink,
         ),
       ),
@@ -218,7 +236,7 @@ class ProductCard extends StatelessWidget {
           _sentenceCase(product.title),
           style: AppTypography.titleSmall.copyWith(
             fontSize: 13,
-            color: AppColors.ink,
+            color: AppColors.textPrimary,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -330,9 +348,9 @@ class ProductCard extends StatelessWidget {
         SnackBar(
           content: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.check_circle_rounded,
-                color: AppColors.paper,
+                color: AppColors.textLight,
                 size: 18,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -498,6 +516,15 @@ class _StitchHeartState extends State<_StitchHeart>
 
   @override
   Widget build(BuildContext context) {
+    // A gentle pulse while wishlisted so the saved state stays noticeable
+    // without demanding attention.
+    final pulse = widget.isWishlisted
+        ? Curves.easeInOut.transform(
+            (math.sin(DateTime.now().millisecondsSinceEpoch / 600) * 0.5 + 0.5)
+                .clamp(0.0, 1.0),
+          )
+        : 1.0;
+
     return Semantics(
       button: true,
       label: widget.isWishlisted ? 'Remove from wishlist' : 'Add to wishlist',
@@ -507,7 +534,9 @@ class _StitchHeartState extends State<_StitchHeart>
           onTap: _handleTap,
           customBorder: const CircleBorder(),
           child: Center(
-            child: AnimatedBuilder(
+            child: Transform.scale(
+              scale: pulse,
+              child: AnimatedBuilder(
               animation: _controller,
               builder: (context, _) {
                 // Before the first toggle the heart rests fully drawn, so it
@@ -522,7 +551,7 @@ class _StitchHeartState extends State<_StitchHeart>
                   height: 34,
                   width: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.paper.withValues(alpha: 0.94),
+                    color: AppColors.textLight.withValues(alpha: 0.94),
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.line),
                   ),
@@ -541,6 +570,7 @@ class _StitchHeartState extends State<_StitchHeart>
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -691,7 +721,7 @@ class _QuickAddButtonState extends State<_QuickAddButton>
                             decoration: BoxDecoration(
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: AppColors.ink.withValues(
+                                color: AppColors.textPrimary.withValues(
                                   alpha: (1 - _controller.value) * 0.5,
                                 ),
                                 width: 1.5,
@@ -724,7 +754,7 @@ class _QuickAddButtonState extends State<_QuickAddButton>
                   Icons.add_rounded,
                   size: 18,
                   color: widget.isEnabled
-                      ? AppColors.paper
+                      ? AppColors.textLight
                       : AppColors.textMuted,
                 ),
               ),
@@ -801,7 +831,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                       memCacheWidth: 168,
                       errorWidget: (context, url, error) => Container(
                         color: AppColors.paperDeep,
-                        child: const Icon(
+                        child: Icon(
                           Icons.image_not_supported_outlined,
                           size: 20,
                           color: AppColors.textMuted,

@@ -14,8 +14,8 @@ class HangTag extends StatelessWidget {
   final String? prefix;
 
   final double height;
-  final Color backgroundColor;
-  final Color textColor;
+  final Color? backgroundColor;
+  final Color? textColor;
   final Color? borderColor;
   final double fontSize;
 
@@ -24,8 +24,8 @@ class HangTag extends StatelessWidget {
     required this.price,
     this.prefix,
     this.height = 32,
-    this.backgroundColor = AppColors.paper,
-    this.textColor = AppColors.ink,
+    this.backgroundColor,
+    this.textColor,
     this.borderColor,
     this.fontSize = 13,
   });
@@ -34,7 +34,7 @@ class HangTag extends StatelessWidget {
   Widget build(BuildContext context) {
     final priceStyle = AppTypography.price.copyWith(
       fontSize: fontSize,
-      color: textColor,
+      color: textColor ?? AppColors.textPrimary,
     );
     final prefixStyle = AppTypography.badge.copyWith(
       fontSize: fontSize - 2,
@@ -84,8 +84,21 @@ class HangTag extends StatelessWidget {
                 Positioned.fill(
                   child: CustomPaint(
                     painter: _HangTagPainter(
-                      backgroundColor: backgroundColor,
+                      backgroundColor: backgroundColor ?? AppColors.paper,
                       borderColor: borderColor,
+                    ),
+                  ),
+                ),
+                Positioned.fill(
+                  child: Container(
+                    decoration: BoxDecoration(
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.08),
+                          blurRadius: 6,
+                          offset: const Offset(0, 3),
+                        ),
+                      ],
                     ),
                   ),
                 ),

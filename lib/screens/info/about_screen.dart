@@ -10,6 +10,7 @@ import '../../core/constants/app_typography.dart';
 import '../../providers/cms_provider.dart';
 import '../../widgets/common/luxury_badge.dart';
 import '../../widgets/common/almino_app_bar.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -40,7 +41,7 @@ class AboutScreen extends StatelessWidget {
         showBackButton: true,
         titleText: 'Our Story',
       ),
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         color: AppColors.terracotta,
         backgroundColor: AppColors.linen,
         onRefresh: () => cms.loadCmsData(),
@@ -57,6 +58,13 @@ class AboutScreen extends StatelessWidget {
                 decoration: BoxDecoration(
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: CachedNetworkImage(
@@ -89,6 +97,13 @@ class AboutScreen extends StatelessWidget {
                     color: AppColors.surface,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.borderLight),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -152,6 +167,13 @@ class AboutScreen extends StatelessWidget {
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.borderLight),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -159,7 +181,7 @@ class AboutScreen extends StatelessWidget {
                           Text(
                             stat.stat,
                             style: AppTypography.displayMedium.copyWith(
-                              color: AppColors.primary,
+                              color: AppColors.link,
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                             ),
@@ -237,6 +259,13 @@ class AboutScreen extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -246,6 +275,13 @@ class AboutScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadius.md),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Icon(icon, size: 22, color: AppColors.accentGoldDark),
           ),
@@ -268,3 +304,4 @@ class AboutScreen extends StatelessWidget {
     );
   }
 }
+

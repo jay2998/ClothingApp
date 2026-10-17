@@ -13,6 +13,7 @@ import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/custom_text_field.dart';
 import '../../widgets/common/almino_app_bar.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 
 class ContactScreen extends StatefulWidget {
   const ContactScreen({super.key});
@@ -119,7 +120,7 @@ class _ContactScreenState extends State<ContactScreen> {
         showBackButton: true,
         titleText: 'Contact Us',
       ),
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         color: AppColors.terracotta,
         backgroundColor: AppColors.linen,
         onRefresh: () => cms.loadCmsData(),
@@ -158,15 +159,22 @@ class _ContactScreenState extends State<ContactScreen> {
               if (faqs.isNotEmpty) ...[
                 Text('Frequently Asked Questions', style: AppTypography.titleLarge),
                 const SizedBox(height: AppSpacing.md),
-                ...faqs.map((faq) {
-                  return Container(
-                    margin: const EdgeInsets.only(bottom: 8),
-                    decoration: BoxDecoration(
-                      color: AppColors.surface,
-                      borderRadius: BorderRadius.circular(AppRadius.md),
-                      border: Border.all(color: AppColors.borderLight),
-                    ),
-                    clipBehavior: Clip.antiAlias,
+                  ...faqs.map((faq) {
+                   return Container(
+                     margin: const EdgeInsets.only(bottom: 8),
+                     decoration: BoxDecoration(
+                       color: AppColors.surface,
+                       borderRadius: BorderRadius.circular(AppRadius.md),
+                       border: Border.all(color: AppColors.borderLight),
+                       boxShadow: [
+                         BoxShadow(
+                           color: Colors.black.withValues(alpha: 0.05),
+                           blurRadius: 8,
+                           offset: const Offset(0, 3),
+                         ),
+                       ],
+                     ),
+                     clipBehavior: Clip.antiAlias,
                     child: ExpansionTile(
                       shape: const Border(),
                       title: Text(
@@ -201,10 +209,17 @@ class _ContactScreenState extends State<ContactScreen> {
                     color: AppColors.successBg,
                     borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.success.withValues(alpha: 0.3)),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 12,
+                        offset: const Offset(0, 4),
+                      ),
+                    ],
                   ),
                   child: Column(
                     children: [
-                      const Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 36),
+                      Icon(Icons.check_circle_outline_rounded, color: AppColors.success, size: 36),
                       const SizedBox(height: 10),
                       Text('Message Received!', style: AppTypography.titleSmall),
                       const SizedBox(height: 6),
@@ -307,6 +322,13 @@ class _ContactScreenState extends State<ContactScreen> {
         color: AppColors.surface,
         borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -315,6 +337,13 @@ class _ContactScreenState extends State<ContactScreen> {
             decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadius.md),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Icon(icon, size: 20, color: AppColors.accentGoldDark),
           ),
@@ -339,3 +368,4 @@ class _ContactScreenState extends State<ContactScreen> {
     );
   }
 }
+

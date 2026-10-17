@@ -145,6 +145,21 @@ class _SplashScreenState extends State<SplashScreen>
                   ),
                 ),
               ),
+              // A soft halo behind the arch so it never reads as a flat cutout
+              // against the linen page, especially as it grows toward full size.
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.ink.withValues(alpha: 0.08),
+                        blurRadius: 40 * t,
+                        spreadRadius: 4 * t,
+                      ),
+                    ],
+                  ),
+                ),
+              ),
             ],
           );
         },
@@ -193,7 +208,7 @@ class _SplashScreenState extends State<SplashScreen>
                   'ALMINA',
                   textAlign: TextAlign.center,
                   style: AppTypography.displayLarge.copyWith(
-                    color: AppColors.paper,
+                    color: AppColors.textLight,
                     fontSize: 34,
                     letterSpacing: _lerp(18, 5, _wordmarkTracking.value),
                   ),
@@ -204,7 +219,7 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Text(
                     'CLOTHING',
                     style: AppTypography.overline.copyWith(
-                      color: AppColors.paper,
+                      color: AppColors.textLight,
                       fontSize: 9,
                       letterSpacing: _lerp(9, 3, _wordmarkTracking.value),
                     ),
@@ -237,7 +252,7 @@ class _SplashScreenState extends State<SplashScreen>
                 Text(
                   'CUT WITH INTENTION',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.paper.withValues(alpha: 0.75),
+                    color: AppColors.textLight.withValues(alpha: 0.75),
                     fontSize: 9,
                     letterSpacing: 2.0,
                   ),

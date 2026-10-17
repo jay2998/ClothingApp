@@ -3,9 +3,9 @@ import 'package:flutter/material.dart';
 import '../../core/constants/app_colors.dart';
 
 /// Line-art illustrations for the empty states, drawn to a shared grammar: a
-/// single rounded stroke in [AppColors.ink] on the page colour, nothing filled.
-/// Each is a plain [CustomPaint], so there is no asset to load and the mark
-/// scales cleanly with the system text size.
+/// single rounded stroke in [AppColors.textPrimary] on the page colour,
+/// nothing filled. Each is a plain [CustomPaint], so there is no asset to
+/// load and the mark scales cleanly with the system text size.
 ///
 /// [HeartHangerEmpty] stands for a wishlist, [ToteBagEmpty] for the bag, and
 /// [FoldedGarmentEmpty] for orders.
@@ -67,13 +67,13 @@ class _Illustration extends StatelessWidget {
 /// A clothes hanger with a heart hanging beneath it, for the wishlist.
 class HeartHangerEmpty extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
   final double strokeWidth;
 
   const HeartHangerEmpty({
     super.key,
     this.size = 120,
-    this.color = AppColors.ink,
+    this.color,
     this.strokeWidth = 1.4,
   });
 
@@ -82,7 +82,10 @@ class HeartHangerEmpty extends StatelessWidget {
     return _Illustration(
       size: size,
       semanticsLabel: 'Empty wishlist',
-      painter: _HeartHangerPainter(color: color, strokeWidth: strokeWidth),
+      painter: _HeartHangerPainter(
+        color: color ?? AppColors.textPrimary,
+        strokeWidth: strokeWidth,
+      ),
     );
   }
 }
@@ -146,13 +149,13 @@ class _HeartHangerPainter extends CustomPainter {
 /// A tote bag, for an empty shopping bag.
 class ToteBagEmpty extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
   final double strokeWidth;
 
   const ToteBagEmpty({
     super.key,
     this.size = 120,
-    this.color = AppColors.ink,
+    this.color,
     this.strokeWidth = 1.4,
   });
 
@@ -161,7 +164,10 @@ class ToteBagEmpty extends StatelessWidget {
     return _Illustration(
       size: size,
       semanticsLabel: 'Empty bag',
-      painter: _ToteBagPainter(color: color, strokeWidth: strokeWidth),
+      painter: _ToteBagPainter(
+        color: color ?? AppColors.textPrimary,
+        strokeWidth: strokeWidth,
+      ),
     );
   }
 }
@@ -211,13 +217,13 @@ class _ToteBagPainter extends CustomPainter {
 /// A folded, collared garment, for an order history with nothing in it yet.
 class FoldedGarmentEmpty extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
   final double strokeWidth;
 
   const FoldedGarmentEmpty({
     super.key,
     this.size = 120,
-    this.color = AppColors.ink,
+    this.color,
     this.strokeWidth = 1.4,
   });
 
@@ -226,7 +232,10 @@ class FoldedGarmentEmpty extends StatelessWidget {
     return _Illustration(
       size: size,
       semanticsLabel: 'No orders',
-      painter: _FoldedGarmentPainter(color: color, strokeWidth: strokeWidth),
+      painter: _FoldedGarmentPainter(
+        color: color ?? AppColors.textPrimary,
+        strokeWidth: strokeWidth,
+      ),
     );
   }
 }
@@ -291,13 +300,13 @@ class _FoldedGarmentPainter extends CustomPainter {
 /// the order history cannot reload.
 class CloudOfflineEmpty extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
   final double strokeWidth;
 
   const CloudOfflineEmpty({
     super.key,
     this.size = 120,
-    this.color = AppColors.ink,
+    this.color,
     this.strokeWidth = 1.4,
   });
 
@@ -306,7 +315,10 @@ class CloudOfflineEmpty extends StatelessWidget {
     return _Illustration(
       size: size,
       semanticsLabel: 'Offline',
-      painter: _CloudOfflinePainter(color: color, strokeWidth: strokeWidth),
+      painter: _CloudOfflinePainter(
+        color: color ?? AppColors.textPrimary,
+        strokeWidth: strokeWidth,
+      ),
     );
   }
 }
@@ -354,13 +366,13 @@ class _CloudOfflinePainter extends CustomPainter {
 /// an order history cannot load.
 class ParcelSnagEmpty extends StatelessWidget {
   final double size;
-  final Color color;
+  final Color? color;
   final double strokeWidth;
 
   const ParcelSnagEmpty({
     super.key,
     this.size = 120,
-    this.color = AppColors.ink,
+    this.color,
     this.strokeWidth = 1.4,
   });
 
@@ -369,7 +381,10 @@ class ParcelSnagEmpty extends StatelessWidget {
     return _Illustration(
       size: size,
       semanticsLabel: 'Order could not load',
-      painter: _ParcelSnagPainter(color: color, strokeWidth: strokeWidth),
+      painter: _ParcelSnagPainter(
+        color: color ?? AppColors.textPrimary,
+        strokeWidth: strokeWidth,
+      ),
     );
   }
 }

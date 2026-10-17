@@ -20,13 +20,13 @@ class AppLogo extends StatelessWidget {
   final double width;
 
   /// Wordmark colour. Defaults to the brand ink.
-  final Color wordmarkColor;
+  final Color? wordmarkColor;
 
   /// Hairline rule colour.
   final Color ruleColor;
 
   /// CLOTHING line colour.
-  final Color taglineColor;
+  final Color? taglineColor;
 
   /// Show the CLOTHING line. Off for tight spaces such as the app bar.
   final bool showTagline;
@@ -40,9 +40,9 @@ class AppLogo extends StatelessWidget {
   const AppLogo({
     super.key,
     this.width = 200,
-    this.wordmarkColor = AppColors.logoInk,
+    this.wordmarkColor,
     this.ruleColor = AppColors.logoRule,
-    this.taglineColor = AppColors.logoMuted,
+    this.taglineColor,
     this.showTagline = true,
     this.alignment = Alignment.centerLeft,
     this.semanticLabel = 'Almina Clothing',
@@ -77,10 +77,10 @@ class AppLogo extends StatelessWidget {
                   softWrap: false,
                   style: TextStyle(
                     fontSize: 43 * s,
-                    fontWeight: FontWeight.w500,
+                    fontWeight: FontWeight.w700,
                     letterSpacing: 10 * s,
                     height: 1,
-                    color: wordmarkColor,
+                    color: wordmarkColor ?? AppColors.logoInk,
                   ),
                 ),
                 SizedBox(height: 2 * s),
@@ -97,7 +97,7 @@ class AppLogo extends StatelessWidget {
                       fontWeight: FontWeight.w500,
                       letterSpacing: 3 * s,
                       height: 1,
-                      color: taglineColor,
+                      color: taglineColor ?? AppColors.logoMuted,
                     ),
                   ),
                 ],

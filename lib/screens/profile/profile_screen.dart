@@ -6,6 +6,7 @@ import '../../core/constants/app_info.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/user_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -15,6 +16,7 @@ import '../../providers/wishlist_provider.dart';
 import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../../widgets/navigation/app_drawer.dart';
 import '../auth/login_screen.dart';
 import '../info/about_screen.dart';
@@ -46,7 +48,7 @@ class ProfileScreen extends StatelessWidget {
         showDrawerButton: true,
         scrollUnder: scrollUnder,
       ),
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         color: AppColors.terracotta,
         backgroundColor: AppColors.linen,
         onRefresh: () async {
@@ -185,7 +187,7 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(
+                        AppPageRoute(
                           builder: (_) => const ContactScreen(),
                         ),
                       );
@@ -233,7 +235,7 @@ class ProfileScreen extends StatelessWidget {
                     onTap: () {
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const AboutScreen()),
+                        AppPageRoute(builder: (_) => const AboutScreen()),
                       );
                     },
                   ),
@@ -276,7 +278,7 @@ class ProfileScreen extends StatelessWidget {
   void _openOrders(BuildContext context) {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => OrdersScreen(
           onBrowseCollection: () {
             Navigator.pop(context);
@@ -295,7 +297,7 @@ class ProfileScreen extends StatelessWidget {
   }) {
     Navigator.push(
       context,
-      MaterialPageRoute(
+      AppPageRoute(
         builder: (_) => ProfileInfoScreen(
           title: title,
           message: message,
@@ -387,6 +389,13 @@ class ProfileScreen extends StatelessWidget {
         color: AppColors.paper,
         borderRadius: AppRadius.cardRadius,
         border: Border.all(color: AppColors.lineSoft),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Row(
         children: [
@@ -395,7 +404,7 @@ class ProfileScreen extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => const EditProfileScreen(),
                 ),
               );
@@ -447,6 +456,13 @@ class ProfileScreen extends StatelessWidget {
         color: AppColors.paper,
         borderRadius: AppRadius.cardRadius,
         border: Border.all(color: AppColors.lineSoft),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.08),
+            blurRadius: 16,
+            offset: const Offset(0, 6),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -468,7 +484,7 @@ class ProfileScreen extends StatelessWidget {
             onPressed: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                AppPageRoute(builder: (_) => const LoginScreen()),
               );
             },
           ),
@@ -497,15 +513,17 @@ class ProfileScreen extends StatelessWidget {
         Material(
           color: AppColors.paper,
           clipBehavior: Clip.antiAlias,
+          elevation: 1,
+          shadowColor: Colors.black.withValues(alpha: 0.06),
           shape: RoundedRectangleBorder(
             borderRadius: AppRadius.cardRadius,
-            side: const BorderSide(color: AppColors.lineSoft),
+            side: BorderSide(color: AppColors.lineSoft),
           ),
           child: Column(
             children: [
               for (var i = 0; i < rows.length; i++) ...[
                 if (i > 0)
-                  const Divider(
+                  Divider(
                     height: 1,
                     thickness: 1,
                     indent: AppSpacing.lg,
@@ -564,7 +582,7 @@ class _TappableAvatar extends StatelessWidget {
                   child: Text(
                     initial,
                     style: AppTypography.displaySmall.copyWith(
-                      color: AppColors.paper,
+                      color: AppColors.textLight,
                       fontSize: 26,
                     ),
                   ),
@@ -576,9 +594,16 @@ class _TappableAvatar extends StatelessWidget {
                     height: 24,
                     width: 24,
                     decoration: BoxDecoration(
-                      color: AppColors.paper,
+                      color: AppColors.textLight,
                       shape: BoxShape.circle,
                       border: Border.all(color: AppColors.lineStrong),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.2),
+                          blurRadius: 6,
+                          offset: const Offset(0, 2),
+                        ),
+                      ],
                     ),
                     alignment: Alignment.center,
                     child: const Icon(
@@ -620,9 +645,11 @@ class _QuickTile extends StatelessWidget {
     return Material(
       color: AppColors.paper,
       clipBehavior: Clip.antiAlias,
+      elevation: 2,
+      shadowColor: Colors.black.withValues(alpha: 0.1),
       shape: RoundedRectangleBorder(
         borderRadius: AppRadius.cardRadius,
-        side: const BorderSide(color: AppColors.lineSoft),
+        side: BorderSide(color: AppColors.lineSoft),
       ),
       child: InkWell(
         onTap: onTap,
@@ -634,7 +661,7 @@ class _QuickTile extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 24, color: AppColors.ink),
+              Icon(icon, size: 24, color: AppColors.textPrimary),
               const SizedBox(height: AppSpacing.xs),
               Text(
                 label,
@@ -706,7 +733,7 @@ class _SettingsRow extends StatelessWidget {
                 ],
               ),
             ),
-            const Icon(
+            Icon(
               Icons.chevron_right_rounded,
               size: 20,
               color: AppColors.textMuted,
@@ -788,9 +815,18 @@ class _RowIcon extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.paperDeep,
         borderRadius: BorderRadius.circular(AppRadius.sm),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       alignment: Alignment.center,
-      child: Icon(icon, size: 20, color: AppColors.ink),
+      child: Icon(icon, size: 20, color: AppColors.textPrimary),
     );
   }
 }
+
+

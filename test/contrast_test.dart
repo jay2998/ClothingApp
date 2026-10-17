@@ -18,7 +18,7 @@ double contrast(Color a, Color b) {
 }
 
 /// Text colours the app puts on light surfaces.
-const _texts = <String, Color>{
+final _texts = <String, Color>{
   'textPrimary': AppColors.textPrimary,
   'textSecondary': AppColors.textSecondary,
   'textMuted': AppColors.textMuted,
@@ -30,7 +30,7 @@ const _texts = <String, Color>{
 };
 
 /// Every light surface content can land on.
-const _surfaces = <String, Color>{
+final _surfaces = <String, Color>{
   'paper': AppColors.paper,
   'linen': AppColors.linen,
   'paperDeep': AppColors.paperDeep,
@@ -44,7 +44,7 @@ const _surfaces = <String, Color>{
 };
 
 /// Light colours the app puts on the ink fill.
-const _onInk = <String, Color>{
+final _onInk = <String, Color>{
   'textLight': AppColors.textLight,
   'terracottaOnInk': AppColors.terracottaOnInk,
   'saffron': AppColors.saffron,

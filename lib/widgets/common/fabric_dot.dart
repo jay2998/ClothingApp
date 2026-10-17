@@ -64,13 +64,13 @@ class FabricDot extends StatelessWidget {
         color: color,
         shape: BoxShape.circle,
         border: Border.all(
-          color: isSelected ? AppColors.ink : AppColors.line,
+          color: isSelected ? AppColors.link : AppColors.line,
           width: isSelected ? ringWidth : 1,
         ),
       ),
       alignment: Alignment.center,
       child: isSelected && showCheck
-          ? const Icon(Icons.check_rounded, size: 15, color: AppColors.paper)
+          ? Icon(Icons.check_rounded, size: 15, color: AppColors.textLight)
           : null,
     );
 
@@ -104,7 +104,7 @@ class FabricDot extends StatelessWidget {
                 style: AppTextStyles.caption.copyWith(
                   fontSize: 10,
                   height: 1.25,
-                  color: isSelected ? AppColors.ink : AppColors.textMuted,
+                  color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
                 ),
               ),
             ),

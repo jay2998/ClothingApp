@@ -462,7 +462,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   hintStyle: AppTypography.bodyMedium.copyWith(
                     color: AppColors.textMuted,
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search,
                     color: AppColors.textMuted,
                     size: 20,
@@ -483,11 +483,11 @@ class _ShopScreenState extends State<ShopScreen> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: AppRadius.medium,
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: AppRadius.medium,
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: AppRadius.medium,
@@ -626,7 +626,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 Container(
                   width: 6,
                   height: 6,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.accentGold,
                     shape: BoxShape.circle,
                   ),
@@ -779,11 +779,11 @@ class _ShopScreenState extends State<ShopScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.checkroom_outlined,
-              size: 56,
-              color: AppColors.textMuted,
-            ),
+              Icon(
+                Icons.checkroom_outlined,
+                size: 56,
+                color: AppColors.textMuted,
+              ),
             const SizedBox(height: AppSpacing.lg),
             Text(
               'No products match your filters',
@@ -818,7 +818,7 @@ class _ShopScreenState extends State<ShopScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_rounded,
               size: 56,
               color: AppColors.textMuted,

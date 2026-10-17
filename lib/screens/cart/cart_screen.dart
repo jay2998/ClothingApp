@@ -5,6 +5,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/cart_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
@@ -19,6 +20,7 @@ import '../../widgets/common/stitch_divider.dart';
 import '../../widgets/common/trending_carousel.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
 import '../../widgets/common/offline_banner.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../../widgets/navigation/app_drawer.dart';
 import '../shop/product_detail_screen.dart';
 import '../checkout/checkout_screen.dart';
@@ -144,7 +146,7 @@ class _CartScreenState extends State<CartScreen> {
             onRetry: products.loadProducts,
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: AppRefreshIndicator(
               color: AppColors.terracotta,
               backgroundColor: AppColors.linen,
               onRefresh: () => cart.fetchCart(),
@@ -216,6 +218,13 @@ class _CartScreenState extends State<CartScreen> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -225,7 +234,7 @@ class _CartScreenState extends State<CartScreen> {
           if (cart.appliedPromo != null)
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle,
                   color: AppColors.success,
                   size: 18,
@@ -275,16 +284,16 @@ class _CartScreenState extends State<CartScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.primary,
+                          borderSide: BorderSide(
+                            color: AppColors.link,
                             width: 1.2,
                           ),
                         ),
@@ -386,7 +395,7 @@ class _CartScreenState extends State<CartScreen> {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          AppPageRoute(
                             builder: (_) => const CheckoutScreen(),
                           ),
                         );
@@ -453,7 +462,7 @@ class _CartScreenState extends State<CartScreen> {
             onOpen: (product) {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => ProductDetailScreen(product: product),
                 ),
               );
@@ -468,3 +477,5 @@ class _CartScreenState extends State<CartScreen> {
     );
   }
 }
+
+

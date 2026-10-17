@@ -7,6 +7,7 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/utils/validators.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/order_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -16,6 +17,7 @@ import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
 import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/stitch_divider.dart';
+import '../../widgets/common/bottom_sheet_entrance.dart';
 import 'order_success_screen.dart';
 
 class CheckoutScreen extends StatefulWidget {
@@ -114,7 +116,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (_mobileController.text.trim().isEmpty ||
           _cnicController.text.trim().isEmpty) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
+          SnackBar(
             content: Text(
               'Please enter your JazzCash account number and CNIC digits.',
             ),
@@ -146,11 +148,19 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
         return StatefulBuilder(
           builder: (context, setModalState) {
             final items = cart.items;
-            return Container(
+            return BottomSheetEntrance(
+              child: Container(
               height: MediaQuery.of(context).size.height * 0.85,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: AppColors.paper,
                 borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.black.withValues(alpha: 0.15),
+                    blurRadius: 24,
+                    offset: const Offset(0, -8),
+                  ),
+                ],
               ),
               child: Column(
                 children: [
@@ -160,7 +170,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     height: 4,
                     width: 40,
                     decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
+                      color: AppColors.lineStrong,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
@@ -193,7 +203,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                       ],
                     ),
                   ),
-                  const Divider(height: 1, color: AppColors.borderLight),
+                  Divider(height: 1, color: AppColors.borderLight),
 
                   // Content
                   Expanded(
@@ -210,19 +220,26 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             ),
                           ),
                           const SizedBox(height: 10),
-                          Container(
-                            padding: const EdgeInsets.all(AppSpacing.sm),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.borderLight),
-                            ),
+                            Container(
+                              padding: const EdgeInsets.all(AppSpacing.sm),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.borderLight),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
+                                  ),
+                                ],
+                              ),
                             child: ListView.separated(
                               shrinkWrap: true,
                               physics: const NeverScrollableScrollPhysics(),
                               itemCount: items.length,
                               separatorBuilder: (context, index) =>
-                                  const Divider(
+                                  Divider(
                                     height: 16,
                                     color: AppColors.borderLight,
                                   ),
@@ -235,7 +252,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                       child: Container(
                                         height: 44,
                                         width: 40,
-                                        color: Colors.white,
+                                        color: AppColors.paperDeep,
                                         child: CachedNetworkImage(
                                           imageUrl: it.resolvedImage,
                                           fit: BoxFit.cover,
@@ -294,35 +311,42 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             ),
                           ),
                           const SizedBox(height: AppSpacing.xs),
-                          Container(
-                            width: double.infinity,
-                            padding: const EdgeInsets.all(14),
-                            decoration: BoxDecoration(
-                              color: AppColors.surface,
-                              borderRadius: BorderRadius.circular(14),
-                              border: Border.all(color: AppColors.borderLight),
-                            ),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  _nameController.text,
-                                  style: AppTypography.bodyMedium.copyWith(
-                                    fontWeight: FontWeight.w600,
+                            Container(
+                              width: double.infinity,
+                              padding: const EdgeInsets.all(14),
+                              decoration: BoxDecoration(
+                                color: AppColors.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(color: AppColors.borderLight),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: Colors.black.withValues(alpha: 0.05),
+                                    blurRadius: 8,
+                                    offset: const Offset(0, 3),
                                   ),
-                                ),
-                                const SizedBox(height: 2),
-                                Text(
-                                  '${_streetController.text}, ${_cityController.text} ${_postalController.text}',
-                                  style: AppTypography.bodySmall,
-                                ),
-                                Text(
-                                  'Phone: ${_phoneController.text} · ${_emailController.text}',
-                                  style: AppTypography.bodySmall,
-                                ),
-                              ],
+                                ],
+                              ),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    _nameController.text,
+                                    style: AppTypography.bodyMedium.copyWith(
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 2),
+                                  Text(
+                                    '${_streetController.text}, ${_cityController.text} ${_postalController.text}',
+                                    style: AppTypography.bodySmall,
+                                  ),
+                                  Text(
+                                    'Phone: ${_phoneController.text} · ${_emailController.text}',
+                                    style: AppTypography.bodySmall,
+                                  ),
+                                ],
+                              ),
                             ),
-                          ),
 
                           const SizedBox(height: 18),
 
@@ -341,6 +365,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                               color: AppColors.surface,
                               borderRadius: BorderRadius.circular(14),
                               border: Border.all(color: AppColors.borderLight),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
                             child: Row(
                               children: [
@@ -386,6 +417,13 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                             decoration: BoxDecoration(
                               color: AppColors.surfaceAlt,
                               borderRadius: BorderRadius.circular(14),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: Colors.black.withValues(alpha: 0.05),
+                                  blurRadius: 8,
+                                  offset: const Offset(0, 3),
+                                ),
+                              ],
                             ),
                             child: Column(
                               children: [
@@ -445,7 +483,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                     ),
                                   ],
                                 ),
-                                const Divider(
+                                Divider(
                                   height: 16,
                                   color: AppColors.border,
                                 ),
@@ -488,7 +526,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                 ],
               ),
-            );
+            ));
           },
         );
       },
@@ -511,7 +549,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
       if (checkout.paymentMethod == 'cod') {
         Navigator.pushReplacement(
           context,
-          MaterialPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
+          AppPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
         );
       } else {
         // JazzCash flow
@@ -565,7 +603,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     if (success) {
       Navigator.pushReplacement(
         context,
-        MaterialPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
+        AppPageRoute(builder: (_) => OrderSuccessScreen(order: order)),
       );
     } else {
       ScaffoldMessenger.of(context).hideCurrentSnackBar();
@@ -757,7 +795,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                                             );
                                         if (mounted && approved) {
                                           parentNavigator.pushReplacement(
-                                            MaterialPageRoute(
+                                            AppPageRoute(
                                               builder: (_) =>
                                                   OrderSuccessScreen(
                                                     order: order,
@@ -900,7 +938,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.error_outline,
                         size: 18,
                         color: AppColors.error,
@@ -1207,7 +1245,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
             style: AppTypography.caption,
           ),
           trailing: IconTheme(
-            data: const IconThemeData(size: 20, color: AppColors.textMuted),
+            data: IconThemeData(size: 20, color: AppColors.textMuted),
             child: Text(
               CurrencyFormatter.format(cart.subtotal),
               style: AppTypography.buttonSmall,
@@ -1232,7 +1270,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                   ? 'FREE'
                   : CurrencyFormatter.format(cart.shippingFee),
             ),
-            const Padding(
+            Padding(
               padding: EdgeInsets.symmetric(vertical: 8),
               child: Divider(height: 1, color: AppColors.border),
             ),
@@ -1286,7 +1324,7 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
               child: Container(
                 height: 1,
                 margin: const EdgeInsets.symmetric(horizontal: 6),
-                color: i <= _step ? AppColors.primary : AppColors.borderLight,
+                color: i <= _step ? AppColors.link : AppColors.borderLight,
               ),
             ),
           Flexible(
@@ -1300,11 +1338,11 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
                     height: 26,
                     width: 26,
                     decoration: BoxDecoration(
-                      color: i <= _step ? AppColors.primary : AppColors.surface,
+                      color: i <= _step ? AppColors.cta : AppColors.surface,
                       shape: BoxShape.circle,
                       border: Border.all(
                         color: i <= _step
-                            ? AppColors.primary
+                            ? AppColors.link
                             : AppColors.border,
                       ),
                     ),
@@ -1420,3 +1458,4 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
     );
   }
 }
+

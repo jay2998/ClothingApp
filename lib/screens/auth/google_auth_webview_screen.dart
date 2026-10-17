@@ -104,7 +104,7 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Successfully signed in with Google!'),
           backgroundColor: AppColors.success,
         ),
@@ -139,7 +139,7 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    const Icon(Icons.error_outline_rounded, color: AppColors.error, size: 48),
+                    Icon(Icons.error_outline_rounded, color: AppColors.error, size: 48),
                     const SizedBox(height: 16),
                     Text(
                       'Google Sign-In Failed',
@@ -161,7 +161,7 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
                         _controller.loadRequest(Uri.parse('${ApiEndpoints.baseUrl}/auth/google'));
                       },
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: AppColors.primary,
+                        backgroundColor: AppColors.cta,
                         foregroundColor: Colors.white,
                         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
                         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),

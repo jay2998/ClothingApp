@@ -3,7 +3,7 @@ import '../../core/constants/app_colors.dart';
 
 /// A subtle dashed rule, like a stitch line, for separating sections.
 class StitchDivider extends StatelessWidget {
-  final Color color;
+  final Color? color;
   final double thickness;
   final double dashLength;
   final double gapLength;
@@ -11,7 +11,7 @@ class StitchDivider extends StatelessWidget {
 
   const StitchDivider({
     super.key,
-    this.color = AppColors.lineStrong,
+    this.color,
     this.thickness = 1,
     this.dashLength = 5,
     this.gapLength = 4,
@@ -28,7 +28,7 @@ class StitchDivider extends StatelessWidget {
           width: double.infinity,
           child: CustomPaint(
             painter: _StitchPainter(
-              color: color,
+              color: color ?? AppColors.lineStrong,
               thickness: thickness,
               dashLength: dashLength,
               gapLength: gapLength,

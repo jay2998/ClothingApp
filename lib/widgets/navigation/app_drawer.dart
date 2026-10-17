@@ -8,6 +8,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/data/clothing_data.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../providers/auth_provider.dart';
 import '../../providers/product_provider.dart';
 import '../../screens/auth/login_screen.dart';
@@ -176,7 +177,7 @@ class _AppDrawerState extends State<AppDrawer>
             navigator.pop();
             if (auth.isAuthenticated) {
               navigator.push(
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => OrdersScreen(
                     onBrowseCollection: () {
                       navigator.pop();
@@ -187,7 +188,7 @@ class _AppDrawerState extends State<AppDrawer>
               );
             } else {
               navigator.push(
-                MaterialPageRoute(builder: (_) => const LoginScreen()),
+                AppPageRoute(builder: (_) => const LoginScreen()),
               );
             }
           },
@@ -201,7 +202,7 @@ class _AppDrawerState extends State<AppDrawer>
             Navigator.pop(context);
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const AboutScreen()),
+              AppPageRoute(builder: (_) => const AboutScreen()),
             );
           },
         ),
@@ -214,7 +215,7 @@ class _AppDrawerState extends State<AppDrawer>
             Navigator.pop(context);
             Navigator.push(
               context,
-              MaterialPageRoute(builder: (_) => const ContactScreen()),
+              AppPageRoute(builder: (_) => const ContactScreen()),
             );
           },
         ),
@@ -247,7 +248,7 @@ class _AppDrawerState extends State<AppDrawer>
                   const Spacer(),
                   IconButton(
                     tooltip: 'Close menu',
-                    icon: const Icon(
+                    icon: Icon(
                       Icons.close_rounded,
                       size: 22,
                       color: AppColors.textPrimary,
@@ -299,7 +300,7 @@ class _AppDrawerState extends State<AppDrawer>
   }
 
   Widget _divider() {
-    return const Padding(
+    return Padding(
       padding: EdgeInsets.symmetric(horizontal: 20, vertical: 8),
       child: Divider(color: AppColors.border, height: 1),
     );
@@ -310,7 +311,7 @@ class _AppDrawerState extends State<AppDrawer>
     return ListTile(
       contentPadding: const EdgeInsets.symmetric(horizontal: AppSpacing.lg),
       title: Text(name, style: AppTypography.titleLarge.copyWith(fontSize: 20)),
-      trailing: const Icon(
+      trailing: Icon(
         PhosphorIconsRegular.caretRight,
         size: 16,
         color: AppColors.textMuted,
@@ -334,7 +335,7 @@ class _AppDrawerState extends State<AppDrawer>
           color: AppColors.textPrimary,
         ),
       ),
-      trailing: const Icon(
+      trailing: Icon(
         PhosphorIconsRegular.caretRight,
         size: 12,
         color: AppColors.textMuted,
@@ -384,7 +385,7 @@ class _AppDrawerState extends State<AppDrawer>
                 ),
               ),
             )
-          : const Icon(
+          : Icon(
               PhosphorIconsRegular.caretRight,
               size: 16,
               color: AppColors.textMuted,
@@ -396,7 +397,7 @@ class _AppDrawerState extends State<AppDrawer>
   Widget _buildFooter(AuthProvider auth) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         color: AppColors.surface,
         border: Border(top: BorderSide(color: AppColors.border, width: 0.8)),
       ),
@@ -405,7 +406,7 @@ class _AppDrawerState extends State<AppDrawer>
               children: [
                 CircleAvatar(
                   radius: 18,
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.cta,
                   child: Text(
                     auth.user?.fullName.isNotEmpty == true
                         ? auth.user!.fullName[0].toUpperCase()
@@ -442,7 +443,7 @@ class _AppDrawerState extends State<AppDrawer>
                 ),
                 IconButton(
                   tooltip: 'Sign out',
-                  icon: const Icon(
+                  icon: Icon(
                     Icons.logout_rounded,
                     size: 20,
                     color: AppColors.error,
@@ -461,11 +462,11 @@ class _AppDrawerState extends State<AppDrawer>
                   Navigator.pop(context);
                   Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const LoginScreen()),
+                    AppPageRoute(builder: (_) => const LoginScreen()),
                   );
                 },
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.primary,
+                  backgroundColor: AppColors.cta,
                   foregroundColor: Colors.white,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(AppRadius.md),
@@ -481,3 +482,4 @@ class _AppDrawerState extends State<AppDrawer>
     );
   }
 }
+

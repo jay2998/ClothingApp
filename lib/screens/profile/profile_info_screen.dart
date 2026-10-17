@@ -52,7 +52,7 @@ class ProfileInfoScreen extends StatelessWidget {
                   borderRadius: BorderRadius.circular(AppRadius.md),
                 ),
                 alignment: Alignment.center,
-                child: Icon(icon, size: 22, color: AppColors.ink),
+                child: Icon(icon, size: 22, color: AppColors.textPrimary),
               ),
               const SizedBox(height: AppSpacing.md),
               Text(title, style: AppTypography.titleMedium),

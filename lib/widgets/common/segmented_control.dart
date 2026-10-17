@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_radius.dart';
@@ -36,9 +35,23 @@ class SegmentedControl extends StatelessWidget {
         height: height,
         padding: const EdgeInsets.all(3),
         decoration: BoxDecoration(
-          color: AppColors.paperDeep,
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              AppColors.paperDeep.withValues(alpha: 0.9),
+              AppColors.paperDeep,
+            ],
+          ),
           borderRadius: BorderRadius.circular(AppRadius.pill),
           border: Border.all(color: AppColors.border),
+          boxShadow: [
+            BoxShadow(
+              color: AppColors.shadow.withValues(alpha: 0.12),
+              blurRadius: 8,
+              offset: const Offset(0, 3),
+            ),
+          ],
         ),
         child: Row(
           children: [
@@ -88,13 +101,22 @@ class _Segment extends StatelessWidget {
             decoration: BoxDecoration(
               color: isSelected ? AppColors.ink : Colors.transparent,
               borderRadius: BorderRadius.circular(AppRadius.pill),
+              boxShadow: isSelected
+                  ? [
+                      BoxShadow(
+                        color: AppColors.ink.withValues(alpha: 0.25),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ]
+                  : null,
             ),
             child: AnimatedDefaultTextStyle(
               duration: duration,
               curve: AppMotion.enter,
               style: AppTypography.buttonSmall.copyWith(
                 fontSize: 12.5,
-                color: isSelected ? AppColors.paper : AppColors.textSecondary,
+                color: isSelected ? AppColors.textLight : AppColors.textSecondary,
               ),
               child: Text(
                 label,

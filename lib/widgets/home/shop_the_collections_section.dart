@@ -173,7 +173,7 @@ class _ShopTheCollectionsSectionState extends State<ShopTheCollectionsSection> {
                 ),
                 errorWidget: (context, url, error) => Container(
                   color: AppColors.surfaceMuted,
-                  child: const Icon(
+                  child: Icon(
                     Icons.checkroom,
                     color: AppColors.textMuted,
                     size: 40,
@@ -269,7 +269,7 @@ class _ShopTheCollectionsSectionState extends State<ShopTheCollectionsSection> {
             width: 22 - 16 * (_page - i).abs().clamp(0.0, 1.0),
             decoration: BoxDecoration(
               color: (_page - i).abs() < 0.5
-                  ? AppColors.primary
+                  ? AppColors.link
                   : AppColors.borderStrong,
               borderRadius: BorderRadius.circular(2),
             ),

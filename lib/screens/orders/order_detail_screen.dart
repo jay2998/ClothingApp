@@ -14,6 +14,7 @@ import '../../providers/order_provider.dart';
 import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/stitch_divider.dart';
 import '../../widgets/common/app_loading_line.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../../widgets/order/order_status_timeline.dart';
 
 class OrderDetailScreen extends StatefulWidget {
@@ -93,7 +94,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         showBackButton: true,
         titleText: 'Order #${order.id}',
       ),
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         color: AppColors.terracotta,
         backgroundColor: AppColors.linen,
         onRefresh: () async => _fetchDetails(),
@@ -116,10 +117,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     border: Border.all(
                       color: AppColors.error.withValues(alpha: 0.2),
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
-                      const Icon(
+                      Icon(
                         Icons.cancel_outlined,
                         color: AppColors.error,
                         size: 24,
@@ -158,6 +166,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     border: Border.all(
                       color: AppColors.terracotta.withValues(alpha: 0.3),
                     ),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.05),
+                        blurRadius: 8,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -195,7 +210,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           icon: const Icon(Icons.open_in_new_rounded, size: 16),
                           label: const Text('Track Courier Parcel'),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: AppColors.primary,
+                            backgroundColor: AppColors.cta,
+                            foregroundColor: AppColors.textLight,
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(20),
                             ),
@@ -219,13 +235,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.borderLight),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: ListView.separated(
                   shrinkWrap: true,
                   physics: const NeverScrollableScrollPhysics(),
                   itemCount: order.items.length,
                   separatorBuilder: (context, index) =>
-                      const Divider(height: 20, color: AppColors.border),
+                      Divider(height: 20, color: AppColors.border),
                   itemBuilder: (context, index) {
                     final item = order.items[index];
                     return Row(
@@ -235,7 +258,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                           child: Container(
                             height: 54,
                             width: 48,
-                            color: Colors.white,
+                            color: AppColors.paperDeep,
                             child: CachedNetworkImage(
                               imageUrl: item.resolvedImage,
                               fit: BoxFit.cover,
@@ -286,6 +309,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   color: AppColors.surface,
                   borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.borderLight),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.05),
+                      blurRadius: 8,
+                      offset: const Offset(0, 3),
+                    ),
+                  ],
                 ),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +347,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ] else
                       Text('Standard Shipping', style: AppTypography.bodySmall),
 
-                    const Divider(height: 24, color: AppColors.border),
+                    Divider(height: 24, color: AppColors.border),
 
                     Text(
                       'Payment Method',
@@ -331,7 +361,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       style: AppTypography.bodySmall,
                     ),
 
-                    const Divider(height: 24, color: AppColors.border),
+                    Divider(height: 24, color: AppColors.border),
 
                     Text(
                       'Payment Summary',
@@ -358,7 +388,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       'Shipping',
                       CurrencyFormatter.format(order.shippingFee),
                     ),
-                    const Divider(height: 16, color: AppColors.borderLight),
+                    Divider(height: 16, color: AppColors.borderLight),
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
@@ -402,3 +432,4 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 }
+

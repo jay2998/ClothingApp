@@ -348,11 +348,11 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
 
                     // A slow band of light crossing the glass, keeping the bar
                     // alive while nothing else is moving.
-                    const Positioned.fill(
+                    Positioned.fill(
                       child: LightSweep(
                         loop: true,
                         duration: AppMotion.ambientLoop,
-                        color: AppColors.paper,
+                        color: AppColors.textLight,
                         spread: 0.4,
                         angle: 0.15,
                       ),
