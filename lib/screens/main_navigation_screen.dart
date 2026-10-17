@@ -500,12 +500,31 @@ class _NavIconState extends State<_NavIcon>
     );
     final popping = ScaleTransition(scale: _pop, child: icon);
 
+    // A soft outer glow around the active icon so it pops against the dark
+    // pill instead of reading flat against the glass.
+    final child = widget.isActive
+        ? Container(
+            padding: const EdgeInsets.all(6),
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.terracotta.withValues(alpha: 0.35),
+                  blurRadius: 10,
+                  spreadRadius: 1,
+                ),
+              ],
+            ),
+            child: popping,
+          )
+        : popping;
+
     // Only the bag carries a count. It lays its icon out in a square slot wide
     // enough for the badge to sit on the icon's top-right corner, fully
     // outside the glyph, while the label keeps the pill from widening. The
     // other tabs keep a tight slot so their labels stay compact.
     if (widget.tab.index != 3) {
-      return Semantics(label: widget.tab.label, child: popping);
+      return Semantics(label: widget.tab.label, child: child);
     }
 
     return Semantics(
@@ -516,7 +535,7 @@ class _NavIconState extends State<_NavIcon>
           clipBehavior: Clip.none,
           alignment: Alignment.center,
           children: [
-            popping,
+            child,
             // The badge is the shared cart, not a fixed demo number, and an
             // empty bag shows no badge at all.
             if (widget.badgeCount > 0) _NavBadge(count: widget.badgeCount),
@@ -608,21 +627,48 @@ class _NavLabelState extends State<_NavLabel>
 ///
 /// Nothing more than a gradient, but it is what makes the dark slab read as
 /// glass catching the light instead of a flat black rectangle.
-class _PillSheen extends StatelessWidget {
+class _PillSheen extends StatefulWidget {
   const _PillSheen();
 
   @override
+  State<_PillSheen> createState() => _PillSheenState();
+}
+
+class _PillSheenState extends State<_PillSheen>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 3000),
+  )..repeat();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return const IgnorePointer(
-      child: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment(0, 0.55),
-            colors: [Color(0x1FFFFFFF), Color(0x00000000)],
-          ),
-        ),
-        child: SizedBox.expand(),
+    return IgnorePointer(
+      child: AnimatedBuilder(
+        animation: _controller,
+        builder: (context, child) {
+          final t = Curves.easeInOutSine.transform(_controller.value);
+          return DecoratedBox(
+            decoration: BoxDecoration(
+              gradient: LinearGradient(
+                begin: Alignment(-1 + t * 2, -1),
+                end: Alignment(1 - t * 2, 0.55),
+                colors: const [
+                  Color(0x00FFFFFF),
+                  Color(0x26FFFFFF),
+                  Color(0x00FFFFFF),
+                ],
+              ),
+            ),
+            child: const SizedBox.expand(),
+          );
+        },
       ),
     );
   }
@@ -802,15 +848,28 @@ class _NavBadgeState extends State<_NavBadge>
     duration: const Duration(milliseconds: 420),
   );
 
+  late final AnimationController _breathController = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 2600),
+  )..repeat(reverse: true);
+
   late final Animation<double> _scale = CurvedAnimation(
     parent: _controller,
     curve: Curves.elasticOut,
+  );
+
+  late final Animation<double> _breath = Tween<double>(
+    begin: 1.0,
+    end: 1.08,
+  ).animate(
+    CurvedAnimation(parent: _breathController, curve: Curves.easeInOutSine),
   );
 
   @override
   void initState() {
     super.initState();
     _controller.forward();
+    if (widget.count > 0) _breathController.forward();
   }
 
   @override
@@ -818,12 +877,18 @@ class _NavBadgeState extends State<_NavBadge>
     super.didUpdateWidget(oldWidget);
     if (widget.count != oldWidget.count) {
       _controller.forward(from: 0);
+      if (widget.count > 0) {
+        _breathController.forward(from: 0);
+      } else {
+        _breathController.stop(canceled: true);
+      }
     }
   }
 
   @override
   void dispose() {
     _controller.dispose();
+    _breathController.dispose();
     super.dispose();
   }
 
@@ -834,18 +899,28 @@ class _NavBadgeState extends State<_NavBadge>
       top: -4,
       child: ScaleTransition(
         scale: _scale,
-        child: Container(
-          width: _badgeSize,
-          height: _badgeSize,
-          alignment: Alignment.center,
-          decoration: const BoxDecoration(
-            color: AppColors.navBadge,
-            shape: BoxShape.circle,
-          ),
-          child: Text(
-            '${widget.count}',
-            maxLines: 1,
-            style: AppTextStyles.navBadge,
+        child: AnimatedBuilder(
+          animation: _breath,
+          builder: (context, child) {
+            final breathe = widget.count > 0 ? _breath.value : 1.0;
+            return Transform.scale(
+              scale: breathe,
+              child: child,
+            );
+          },
+          child: Container(
+            width: _badgeSize,
+            height: _badgeSize,
+            alignment: Alignment.center,
+            decoration: const BoxDecoration(
+              color: AppColors.navBadge,
+              shape: BoxShape.circle,
+            ),
+            child: Text(
+              '${widget.count}',
+              maxLines: 1,
+              style: AppTextStyles.navBadge,
+            ),
           ),
         ),
       ),
