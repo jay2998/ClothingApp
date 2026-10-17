@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_spacing.dart';
@@ -11,7 +11,6 @@ import '../../providers/cart_provider.dart';
 import '../../providers/wishlist_provider.dart';
 import '../main_navigation_screen.dart';
 import '../../widgets/common/app_loading_line.dart';
-import '../../widgets/common/shimmer_loading.dart';
 
 /// Splash screen for Almina Clothing.
 ///
@@ -139,9 +138,25 @@ class _SplashScreenState extends State<SplashScreen>
                   width: width,
                   height: height,
                   child: ClipRRect(
-                    borderRadius:
-                        BorderRadius.vertical(top: Radius.circular(radius)),
+                    borderRadius: BorderRadius.vertical(
+                      top: Radius.circular(radius),
+                    ),
                     child: _buildArchContent(),
+                  ),
+                ),
+              ),
+              // A soft halo behind the arch so it never reads as a flat cutout
+              // against the linen page, especially as it grows toward full size.
+              Positioned.fill(
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    boxShadow: [
+                      BoxShadow(
+                        color: AppColors.ink.withValues(alpha: 0.08),
+                        blurRadius: 40 * t,
+                        spreadRadius: 4 * t,
+                      ),
+                    ],
                   ),
                 ),
               ),
@@ -156,14 +171,14 @@ class _SplashScreenState extends State<SplashScreen>
     return Stack(
       fit: StackFit.expand,
       children: [
-        // The collection photograph
-        CachedNetworkImage(
-          imageUrl: AppAssets.fallbackHeroImage,
+        // The collection photograph — read from the bundle, so the first frame
+        // of the app never waits on a fetch or shows an empty arch when one
+        // stalls.
+        Image.asset(
+          AppAssets.heroBanner,
           fit: BoxFit.cover,
-          placeholder: (context, url) => const ShimmerLoading(
-            child: ShimmerBox(borderRadius: 0),
-          ),
-          errorWidget: (context, url, error) => Container(color: AppColors.ink),
+          errorBuilder: (context, error, stack) =>
+              Container(color: AppColors.ink),
         ),
 
         // Scrim so the wordmark stays legible over any frame of the photo
@@ -193,10 +208,9 @@ class _SplashScreenState extends State<SplashScreen>
                   'ALMINA',
                   textAlign: TextAlign.center,
                   style: AppTypography.displayLarge.copyWith(
-                    color: AppColors.paper,
+                    color: AppColors.textLight,
                     fontSize: 34,
-                    letterSpacing:
-                        _lerp(18, 5, _wordmarkTracking.value),
+                    letterSpacing: _lerp(18, 5, _wordmarkTracking.value),
                   ),
                 ),
                 const SizedBox(height: AppSpacing.sm),
@@ -205,10 +219,9 @@ class _SplashScreenState extends State<SplashScreen>
                   child: Text(
                     'CLOTHING',
                     style: AppTypography.overline.copyWith(
-                      color: AppColors.paper,
+                      color: AppColors.textLight,
                       fontSize: 9,
-                      letterSpacing:
-                          _lerp(9, 3, _wordmarkTracking.value),
+                      letterSpacing: _lerp(9, 3, _wordmarkTracking.value),
                     ),
                   ),
                 ),
@@ -233,15 +246,13 @@ class _SplashScreenState extends State<SplashScreen>
                 SizedBox(
                   width: 90,
                   height: 2,
-                  child: AppLoadingLine(
-                    color: AppColors.terracottaOnInk,
-                  ),
+                  child: AppLoadingLine(color: AppColors.terracottaOnInk),
                 ),
                 const SizedBox(height: AppSpacing.md),
                 Text(
                   'CUT WITH INTENTION',
                   style: AppTypography.bodySmall.copyWith(
-                    color: AppColors.paper.withValues(alpha: 0.75),
+                    color: AppColors.textLight.withValues(alpha: 0.75),
                     fontSize: 9,
                     letterSpacing: 2.0,
                   ),

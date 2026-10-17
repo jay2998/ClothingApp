@@ -4,6 +4,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/order_model.dart';
 import '../../widgets/common/app_button.dart';
 import '../orders/order_detail_screen.dart';
@@ -67,7 +68,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                 child: Container(
                   height: 88,
                   width: 88,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.successBg,
                     shape: BoxShape.circle,
                   ),
@@ -77,7 +78,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                     child: Container(
                       height: 58,
                       width: 58,
-                      decoration: const BoxDecoration(
+                      decoration: BoxDecoration(
                         color: AppColors.success,
                         shape: BoxShape.circle,
                       ),
@@ -137,7 +138,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                         textAlign: TextAlign.center,
                       ),
                       const SizedBox(height: AppSpacing.md),
-                      const Divider(height: 1, color: AppColors.border),
+                      Divider(height: 1, color: AppColors.border),
                       const SizedBox(height: AppSpacing.md),
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -186,7 +187,7 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
                 onPressed: () {
                   Navigator.pushReplacement(
                     context,
-                    MaterialPageRoute(
+                    AppPageRoute(
                       builder: (_) => OrderDetailScreen(
                         orderId: order.id,
                         initialOrder: order,
@@ -209,3 +210,4 @@ class _OrderSuccessScreenState extends State<OrderSuccessScreen>
     );
   }
 }
+

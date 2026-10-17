@@ -6,8 +6,9 @@ import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_assets.dart';
 import '../../core/constants/app_typography.dart';
 import '../../widgets/common/arch_image.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/paper_card.dart';
 import '../../core/utils/validators.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
@@ -39,7 +40,7 @@ class _LoginScreenState extends State<LoginScreen> {
   void _handleGoogleSignIn() async {
     final result = await Navigator.push(
       context,
-      MaterialPageRoute(builder: (_) => const GoogleAuthWebViewScreen()),
+      AppPageRoute(builder: (_) => const GoogleAuthWebViewScreen()),
     );
 
     if (result == true && mounted) {
@@ -60,7 +61,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (success) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
+        SnackBar(
           content: Text('Welcome back to Almina Clothing!'),
           backgroundColor: AppColors.success,
         ),
@@ -75,12 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: const AlminaAppBar(
-        showLogo: false,
-        showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
-      ),
+      appBar: const AlminaAppBar(showLogo: false, showBackButton: true),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -121,7 +117,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                         if (auth.errorMessage != null) ...[
                           Container(
-                            padding: const EdgeInsets.all(12),
+                            padding: const EdgeInsets.all(AppSpacing.sm),
                             decoration: BoxDecoration(
                               color: AppColors.errorBg,
                               borderRadius: BorderRadius.circular(10),
@@ -131,12 +127,12 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             child: Row(
                               children: [
-                                const Icon(
+                                Icon(
                                   Icons.error_outline,
                                   size: 18,
                                   color: AppColors.error,
                                 ),
-                                const SizedBox(width: 8),
+                                const SizedBox(width: AppSpacing.xs),
                                 Expanded(
                                   child: Text(
                                     auth.errorMessage!,
@@ -156,7 +152,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           label: 'Email Address',
                           hintText: 'name@example.com',
                           keyboardType: TextInputType.emailAddress,
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Icons.email_outlined,
                             size: 20,
                             color: AppColors.textMuted,
@@ -171,7 +167,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           label: 'Password',
                           hintText: 'Enter your password',
                           obscureText: _obscurePassword,
-                          prefixIcon: const Icon(
+                          prefixIcon: Icon(
                             Icons.lock_outline_rounded,
                             size: 20,
                             color: AppColors.textMuted,
@@ -202,7 +198,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             onPressed: () {
                               Navigator.push(
                                 context,
-                                MaterialPageRoute(
+                                AppPageRoute(
                                   builder: (_) => const ForgotPasswordScreen(),
                                 ),
                               );
@@ -220,7 +216,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpacing.lg),
 
                         CustomButton(
                           text: 'Sign In',
@@ -234,7 +230,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             // Two equal halves either side of the label, so the
                             // rules are always the same length.
-                            const Expanded(
+                            Expanded(
                               child: Divider(color: AppColors.border),
                             ),
                             Padding(
@@ -252,7 +248,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 overflow: TextOverflow.ellipsis,
                               ),
                             ),
-                            const Expanded(
+                            Expanded(
                               child: Divider(color: AppColors.border),
                             ),
                           ],
@@ -264,7 +260,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: _handleGoogleSignIn,
                           style: OutlinedButton.styleFrom(
                             padding: const EdgeInsets.symmetric(vertical: 14),
-                            side: const BorderSide(
+                            side: BorderSide(
                               color: AppColors.border,
                               width: 1.1,
                             ),
@@ -309,7 +305,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ],
                           ),
                         ),
-                        const SizedBox(height: 24),
+                        const SizedBox(height: AppSpacing.lg),
 
                         // Register Link
                         Row(
@@ -328,7 +324,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 onTap: () {
                                   Navigator.pushReplacement(
                                     context,
-                                    MaterialPageRoute(
+                                    AppPageRoute(
                                       builder: (_) => const SignupScreen(),
                                     ),
                                   );
@@ -362,10 +358,11 @@ class _LoginScreenState extends State<LoginScreen> {
   /// Arch-cropped collection image that heads the form.
   Widget _buildHeaderImage() {
     return ArchImage(
-      imageUrl: AppAssets.fallbackHeroImage,
+      imageUrl: AppAssets.heroBanner,
       width: double.infinity,
       height: 190,
       semanticLabel: 'The Almina Clothing collection',
     );
   }
 }
+

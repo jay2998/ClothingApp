@@ -5,6 +5,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/cart_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
@@ -13,11 +14,13 @@ import '../../widgets/cart/free_shipping_copy.dart';
 import '../../widgets/cart/free_shipping_progress.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/almino_app_bar.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/empty_illustrations.dart';
 import '../../widgets/common/stitch_divider.dart';
 import '../../widgets/common/trending_carousel.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
 import '../../widgets/common/offline_banner.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../../widgets/navigation/app_drawer.dart';
 import '../shop/product_detail_screen.dart';
 import '../checkout/checkout_screen.dart';
@@ -126,14 +129,14 @@ class _CartScreenState extends State<CartScreen> {
     // record of being unable to reach the backend.
     final isOffline = products.errorMessage != null && !products.isLoading;
 
-    return Scaffold(
-      key: widget.scaffoldKey,
+    return ScrollUnderScaffold(
+      scaffoldKey: widget.scaffoldKey,
       backgroundColor: AppColors.linen,
       drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
-      appBar: AlminaAppBar(
+      appBar: (scrollUnder) => AlminaAppBar(
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: widget.onNavigateTab,
+        scrollUnder: scrollUnder,
       ),
       body: Column(
         children: [
@@ -143,7 +146,7 @@ class _CartScreenState extends State<CartScreen> {
             onRetry: products.loadProducts,
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: AppRefreshIndicator(
               color: AppColors.terracotta,
               backgroundColor: AppColors.linen,
               onRefresh: () => cart.fetchCart(),
@@ -215,6 +218,13 @@ class _CartScreenState extends State<CartScreen> {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -224,7 +234,7 @@ class _CartScreenState extends State<CartScreen> {
           if (cart.appliedPromo != null)
             Row(
               children: [
-                const Icon(
+                Icon(
                   Icons.check_circle,
                   color: AppColors.success,
                   size: 18,
@@ -274,16 +284,16 @@ class _CartScreenState extends State<CartScreen> {
                         ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.border),
                         ),
                         enabledBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(color: AppColors.border),
+                          borderSide: BorderSide(color: AppColors.border),
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(AppRadius.sm),
-                          borderSide: const BorderSide(
-                            color: AppColors.primary,
+                          borderSide: BorderSide(
+                            color: AppColors.link,
                             width: 1.2,
                           ),
                         ),
@@ -385,7 +395,7 @@ class _CartScreenState extends State<CartScreen> {
                       onPressed: () {
                         Navigator.push(
                           context,
-                          MaterialPageRoute(
+                          AppPageRoute(
                             builder: (_) => const CheckoutScreen(),
                           ),
                         );
@@ -430,31 +440,42 @@ class _CartScreenState extends State<CartScreen> {
   // ---------------------------------------------------------------------------
 
   Widget _buildEmptyState() {
+    final nav = widget.onNavigateTab;
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: AtelierEmptyState(
+          child: EmptyState(
+            illustration: const ToteBagEmpty(size: 120),
             title: 'Your bag is empty',
             message: 'Explore the collection and fill it with timeless pieces.',
             actionLabel: 'Explore collection',
             onAction: widget.onNavigateToShop,
+            secondaryLabel: nav == null ? null : 'View your wishlist',
+            onSecondary: nav == null ? null : () => nav(2),
           ),
         ),
         SliverToBoxAdapter(
           child: TrendingCarousel(
+            title: 'You may like',
             onOpen: (product) {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => ProductDetailScreen(product: product),
                 ),
               );
             },
           ),
         ),
+        // Keeps the carousel clear of the floating nav bar.
+        SliverToBoxAdapter(
+          child: SizedBox(height: NavBarClearance.of(context)),
+        ),
       ],
     );
   }
 }
+
+

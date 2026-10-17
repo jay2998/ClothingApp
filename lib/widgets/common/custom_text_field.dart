@@ -4,7 +4,7 @@ import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 
-class CustomTextField extends StatelessWidget {
+class CustomTextField extends StatefulWidget {
   final TextEditingController? controller;
   final String? label;
   final String? hintText;
@@ -38,13 +38,35 @@ class CustomTextField extends StatelessWidget {
   });
 
   @override
+  State<CustomTextField> createState() => _CustomTextFieldState();
+}
+
+class _CustomTextFieldState extends State<CustomTextField> {
+  late final FocusNode _focusNode = FocusNode();
+  bool _focused = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _focusNode.addListener(() {
+      setState(() => _focused = _focusNode.hasFocus);
+    });
+  }
+
+  @override
+  void dispose() {
+    _focusNode.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        if (label != null) ...[
+        if (widget.label != null) ...[
           Text(
-            label!,
+            widget.label!,
             style: AppTypography.caption.copyWith(
               fontWeight: FontWeight.w600,
               color: AppColors.textPrimary,
@@ -53,38 +75,48 @@ class CustomTextField extends StatelessWidget {
           ),
           const SizedBox(height: AppSpacing.xs),
         ],
-        TextFormField(
-          controller: controller,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          maxLines: maxLines,
-          readOnly: readOnly,
-          validator: validator,
-          onChanged: onChanged,
-          autovalidateMode: autovalidate
-              ? AutovalidateMode.onUserInteraction
-              : AutovalidateMode.disabled,
-          style: AppTypography.bodyLarge.copyWith(fontSize: 14),
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
-            prefixIcon: prefixIcon,
-            suffixIcon: suffixIcon,
-            filled: true,
-            fillColor: AppColors.surface,
-            // Inline validation, rendered under the field.
-            errorStyle: AppTypography.caption.copyWith(
-              color: AppColors.error,
+        Container(
+          decoration: BoxDecoration(
+            color: AppColors.surface,
+            borderRadius: AppRadius.medium,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withValues(alpha: 0.06),
+                blurRadius: _focused ? 12 : 6,
+                offset: Offset(0, _focused ? 4 : 2),
+              ),
+            ],
+          ),
+          child: TextFormField(
+            focusNode: _focusNode,
+            controller: widget.controller,
+            obscureText: widget.obscureText,
+            keyboardType: widget.keyboardType,
+            maxLines: widget.maxLines,
+            readOnly: widget.readOnly,
+            validator: widget.validator,
+            onChanged: widget.onChanged,
+            autovalidateMode: widget.autovalidate
+                ? AutovalidateMode.onUserInteraction
+                : AutovalidateMode.disabled,
+            style: AppTypography.bodyLarge.copyWith(fontSize: 14),
+            decoration: InputDecoration(
+              hintText: widget.hintText,
+              hintStyle: AppTypography.bodyMedium.copyWith(color: AppColors.textMuted),
+              prefixIcon: widget.prefixIcon,
+              suffixIcon: widget.suffixIcon,
+              filled: true,
+              fillColor: AppColors.surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: 14,
+              ),
+              enabledBorder: _border(AppColors.border),
+              focusedBorder: _border(AppColors.link, width: 1.2),
+              errorBorder: _border(AppColors.error),
+              focusedErrorBorder: _border(AppColors.error, width: 1.2),
+              disabledBorder: _border(AppColors.borderLight),
             ),
-            contentPadding: const EdgeInsets.symmetric(
-              horizontal: AppSpacing.md,
-              vertical: 14,
-            ),
-            enabledBorder: _border(AppColors.border),
-            focusedBorder: _border(AppColors.primary, width: 1.2),
-            errorBorder: _border(AppColors.error),
-            focusedErrorBorder: _border(AppColors.error, width: 1.2),
-            disabledBorder: _border(AppColors.borderLight),
           ),
         ),
       ],

@@ -55,7 +55,7 @@ class OfflineBanner extends StatelessWidget {
         ),
         child: Row(
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_rounded,
               size: 16,
               color: AppColors.textSecondary,
@@ -92,7 +92,7 @@ class OfflineBanner extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
             child: Center(
               child: isRetrying
-                  ? const SizedBox(
+                  ? SizedBox(
                       height: 14,
                       width: 14,
                       child: CircularProgressIndicator(
@@ -103,9 +103,9 @@ class OfflineBanner extends StatelessWidget {
                   : Text(
                       'Retry',
                       style: AppTypography.buttonSmall.copyWith(
-                        color: AppColors.ink,
+                        color: AppColors.link,
                         decoration: TextDecoration.underline,
-                        decorationColor: AppColors.ink,
+                        decorationColor: AppColors.link,
                       ),
                     ),
             ),

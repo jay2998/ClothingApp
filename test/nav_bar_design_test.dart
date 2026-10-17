@@ -6,9 +6,10 @@
 //     active item rather than a fixed width
 //   * the active label is Cormorant Garamond 16/w600/0.4 in cream
 //   * the icons are Phosphor at 24px, #6F675E when idle
-//   * the bag always shows the demo count "2" in a terracotta circle
+//   * the bag badge is a terracotta circle that comes from the shared cart
 //
 // Run with: flutter test test/nav_bar_design_test.dart
+
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -20,9 +21,44 @@ import 'package:e_commerce_app/models/category_model.dart';
 import 'package:e_commerce_app/models/product_model.dart';
 import 'package:e_commerce_app/providers/auth_provider.dart';
 import 'package:e_commerce_app/providers/cart_provider.dart';
+import 'package:e_commerce_app/providers/order_provider.dart';
 import 'package:e_commerce_app/providers/product_provider.dart';
+import 'package:e_commerce_app/providers/settings_provider.dart';
 import 'package:e_commerce_app/providers/wishlist_provider.dart';
 import 'package:e_commerce_app/screens/main_navigation_screen.dart';
+
+
+/// Pumps the nav screen alone, with the providers the tab screens reach for.
+Future<void> _pumpNav(WidgetTester tester, Size size) async {
+  tester.view.physicalSize = size;
+  tester.view.devicePixelRatio = 1.0;
+  addTearDown(tester.view.reset);
+
+  final products = List.generate(10, _p);
+  final categories = [
+    CategoryModel(id: 1, name: 'Amber & Vanilla'),
+    CategoryModel(id: 2, name: 'Floral'),
+  ];
+
+  await tester.pumpWidget(MultiProvider(
+    providers: [
+      ChangeNotifierProvider<ProductProvider>.value(
+        value: FakeProductProvider(products, categories),
+      ),
+      ChangeNotifierProvider(create: (_) => AuthProvider()),
+      ChangeNotifierProvider(create: (_) => CartProvider()),
+      ChangeNotifierProvider(create: (_) => WishlistProvider()),
+      ChangeNotifierProvider(create: (_) => OrderProvider()),
+      ChangeNotifierProvider(create: (_) => SettingsProvider()),
+    ],
+    child: const MaterialApp(
+      home: MainNavigationScreen(),
+    ),
+  ));
+  // Let the tab screens and the post-frame measurement settle.
+  await tester.pump(const Duration(milliseconds: 400));
+  await tester.pump(const Duration(milliseconds: 400));
+}
 
 class FakeProductProvider extends ProductProvider {
   FakeProductProvider(this._items, this._cats);
@@ -54,36 +90,6 @@ ProductModel _p(int i) => ProductModel(
       stockQuantity: 5,
     );
 
-/// Pumps the nav screen alone, with the providers the tab screens reach for.
-Future<void> _pumpNav(WidgetTester tester, Size size) async {
-  tester.view.physicalSize = size;
-  tester.view.devicePixelRatio = 1.0;
-  addTearDown(tester.view.reset);
-
-  final products = List.generate(10, _p);
-  final categories = [
-    CategoryModel(id: 1, name: 'Amber & Vanilla'),
-    CategoryModel(id: 2, name: 'Floral'),
-  ];
-
-  await tester.pumpWidget(MultiProvider(
-    providers: [
-      ChangeNotifierProvider<ProductProvider>.value(
-        value: FakeProductProvider(products, categories),
-      ),
-      ChangeNotifierProvider(create: (_) => AuthProvider()),
-      ChangeNotifierProvider(create: (_) => CartProvider()),
-      ChangeNotifierProvider(create: (_) => WishlistProvider()),
-    ],
-    child: const MaterialApp(
-      home: MainNavigationScreen(),
-    ),
-  ));
-  // Let the tab screens and the post-frame measurement settle.
-  await tester.pump(const Duration(milliseconds: 400));
-  await tester.pump(const Duration(milliseconds: 400));
-}
-
 /// Rect of the dark active pill, wherever it currently sits.
 Rect pillRectOf(WidgetTester tester) => tester.getRect(
       find.byWidgetPredicate(
@@ -95,6 +101,8 @@ Rect pillRectOf(WidgetTester tester) => tester.getRect(
     );
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   const size = Size(412, 915);
 
   testWidgets('the container is a translucent cream stack with two shadows',
@@ -256,26 +264,128 @@ void main() {
     expect(find.byIcon(PhosphorIconsFill.storefront), findsNothing);
   });
 
-  testWidgets('the bag always shows the demo count 2 in terracotta',
+  testWidgets('the bag badge is a terracotta circle, and hidden when empty',
       (tester) async {
     await _pumpNav(tester, size);
 
-    expect(find.text('2'), findsOneWidget,
-        reason: 'the demo cart count is hardcoded to 2');
+    // The shared cart starts empty, so the bag carries no badge at all.
+    final badgeFinder = find.byWidgetPredicate(
+      (w) =>
+          w is Container &&
+          w.decoration is BoxDecoration &&
+          (w.decoration as BoxDecoration).color == const Color(0xFFC4623F) &&
+          (w.decoration as BoxDecoration).shape == BoxShape.circle,
+    );
+    expect(badgeFinder, findsNothing);
 
-    final count = tester.widget<Text>(find.text('2'));
+    // Fill the shared cart, and the badge appears.
+    final cart = Provider.of<CartProvider>(
+      tester.element(find.byType(MainNavigationScreen)),
+      listen: false,
+    );
+    await tester.runAsync(() => cart.addToCart(
+          99,
+          quantity: 1,
+          title: 'Linen Overshirt',
+          price: 145,
+          size: 'M',
+        ));
+    await tester.pump();
+
+    expect(badgeFinder, findsOneWidget);
+    final badge = tester.widget<Container>(badgeFinder);
+    final decoration = badge.decoration as BoxDecoration;
+    expect(decoration.color, const Color(0xFFC4623F));
+    expect(decoration.shape, BoxShape.circle);
+
+    final count = tester.widget<Text>(
+      find.descendant(
+        of: badgeFinder,
+        matching: find.byType(Text),
+      ),
+    );
     expect(count.style!.fontSize, 10);
     expect(count.style!.fontWeight, FontWeight.w700);
     expect(count.style!.color, Colors.white);
+  });
 
-    final badgeDecoration = tester
-        .widgetList<Container>(find.byType(Container))
-        .map((c) => c.decoration)
-        .whereType<BoxDecoration>()
-        .firstWhere((d) =>
-            d.color == const Color(0xFFC4623F) && d.shape == BoxShape.circle);
-    expect(badgeDecoration.color, const Color(0xFFC4623F));
-    expect(badgeDecoration.shape, BoxShape.circle);
+  testWidgets('the bag tab wears the handbag icon, outline then fill',
+      (tester) async {
+    await _pumpNav(tester, size);
+
+    // Idle bag tab: the outline handbag, matching the header's bag.
+    expect(find.byIcon(PhosphorIconsRegular.handbag), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.shoppingBag), findsNothing);
+
+    await tester.tap(find.byIcon(PhosphorIconsRegular.handbag));
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+
+    expect(find.byIcon(PhosphorIconsFill.handbag), findsOneWidget);
+    expect(find.byIcon(PhosphorIconsRegular.handbag), findsNothing);
+  });
+
+  testWidgets('the bag badge sits fully outside the handbag glyph',
+      (tester) async {
+    await _pumpNav(tester, size);
+
+    final cart = Provider.of<CartProvider>(
+      tester.element(find.byType(MainNavigationScreen)),
+      listen: false,
+    );
+    await tester.runAsync(() => cart.addToCart(
+          99,
+          quantity: 2,
+          title: 'Linen Overshirt',
+          price: 145,
+          size: 'M',
+        ));
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+
+    final icon = tester.getRect(find.byIcon(PhosphorIconsRegular.handbag));
+    final badge = tester.getRect(
+      find.byWidgetPredicate(
+        (w) =>
+            w is Container &&
+            w.decoration is BoxDecoration &&
+            (w.decoration as BoxDecoration).color == const Color(0xFFC4623F) &&
+            (w.decoration as BoxDecoration).shape == BoxShape.circle,
+      ),
+    );
+
+    // It rides the top-right corner, clear of the glyph on both axes.
+    expect(badge.overlaps(icon), isFalse);
+    expect(badge.bottom, lessThanOrEqualTo(icon.top + 0.5));
+    expect(badge.left, greaterThanOrEqualTo(icon.right - 0.5));
+  });
+
+  testWidgets('the Profile pill clears the container edge on a 360px screen',
+      (tester) async {
+    await _pumpNav(tester, const Size(360, 800));
+
+    await tester.tap(
+      find.descendant(
+        of: find.byType(BackdropFilter),
+        matching: find.byIcon(PhosphorIconsRegular.userCircle),
+      ),
+    );
+    for (var i = 0; i < 24; i++) {
+      await tester.pump(const Duration(milliseconds: 40));
+    }
+
+    // No RenderFlex overflow from the longer label, and the pill keeps the
+    // bar's 6px inset rather than spilling over the edge.
+    expect(tester.takeException(), isNull);
+    final pill = pillRectOf(tester);
+    final container = tester.getRect(find.byType(BackdropFilter));
+    expect(pill.left, greaterThanOrEqualTo(container.left + 6 - 0.5));
+    expect(pill.right, lessThanOrEqualTo(container.right - 6 + 0.5));
   });
 }
+
+
+
 

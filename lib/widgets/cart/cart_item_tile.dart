@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
@@ -12,7 +13,7 @@ import '../common/shimmer_loading.dart';
 ///
 /// Swipe left to remove; the caller surfaces the Undo action.
 /// The tile colours a bag line's photograph sits on, in rotation.
-const _tileColors = <Color>[
+final _tileColors = <Color>[
   AppColors.tileRose,
   AppColors.tileSage,
   AppColors.tileSand,
@@ -55,16 +56,10 @@ class CartItemTile extends StatelessWidget {
           children: [
             Text(
               'Remove',
-              style: AppTypography.buttonSmall.copyWith(
-                color: AppColors.error,
-              ),
+              style: AppTypography.buttonSmall.copyWith(color: AppColors.error),
             ),
             const SizedBox(width: AppSpacing.xs),
-            const Icon(
-              Icons.delete_outline,
-              color: AppColors.error,
-              size: 20,
-            ),
+            Icon(Icons.delete_outline, color: AppColors.error, size: 20),
           ],
         ),
       ),
@@ -79,6 +74,13 @@ class CartItemTile extends StatelessWidget {
         color: AppColors.surface,
         borderRadius: BorderRadius.circular(AppRadius.md),
         border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -95,11 +97,13 @@ class CartItemTile extends StatelessWidget {
                 child: CachedNetworkImage(
                   imageUrl: item.resolvedImage,
                   fit: BoxFit.cover,
+                  // 84px in the bag line — a thumbnail, not a hero.
+                  memCacheWidth: 252,
                   placeholder: (context, url) => const ShimmerBox(
                     width: double.infinity,
                     height: double.infinity,
                   ),
-                  errorWidget: (context, error, stackTrace) => const Icon(
+                  errorWidget: (context, error, stackTrace) => Icon(
                     Icons.checkroom_outlined,
                     color: AppColors.textMuted,
                     size: 26,
@@ -132,8 +136,8 @@ class CartItemTile extends StatelessWidget {
                       child: InkWell(
                         onTap: onRemove,
                         borderRadius: BorderRadius.circular(20),
-                        child: const Padding(
-                          padding: EdgeInsets.all(8),
+                        child: Padding(
+                          padding: EdgeInsets.all(AppSpacing.xs),
                           child: Icon(
                             Icons.close_rounded,
                             size: 16,
@@ -162,11 +166,13 @@ class CartItemTile extends StatelessWidget {
                 // Stepper + line total
                 Row(
                   children: [
-                    Flexible(child: _QuantityStepper(
-                      quantity: item.quantity,
-                      onChanged: (q) => onQuantityChanged(q),
-                    )),
-                    const SizedBox(width: 4),
+                    Flexible(
+                      child: _QuantityStepper(
+                        quantity: item.quantity,
+                        onChanged: (q) => onQuantityChanged(q),
+                      ),
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
                     Flexible(
                       child: Text(
                         CurrencyFormatter.format(item.itemTotal),
@@ -200,11 +206,15 @@ class _MetaTag extends StatelessWidget {
       decoration: BoxDecoration(
         color: AppColors.surfaceMuted,
         borderRadius: BorderRadius.circular(6),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 4,
+            offset: const Offset(0, 1),
+          ),
+        ],
       ),
-      child: Text(
-        label,
-        style: AppTypography.caption.copyWith(fontSize: 11),
-      ),
+      child: Text(label, style: AppTypography.caption.copyWith(fontSize: 11)),
     );
   }
 }
@@ -221,6 +231,13 @@ class _QuantityStepper extends StatelessWidget {
       decoration: BoxDecoration(
         border: Border.all(color: AppColors.border),
         borderRadius: BorderRadius.circular(AppRadius.pill),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

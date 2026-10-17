@@ -4,14 +4,14 @@ import '../../core/constants/app_colors.dart';
 class RatingStars extends StatelessWidget {
   final double rating;
   final double size;
-  final Color color;
+  final Color? color;
   final ValueChanged<double>? onRatingChanged;
 
   const RatingStars({
     super.key,
     required this.rating,
     this.size = 14,
-    this.color = AppColors.warning,
+    this.color,
     this.onRatingChanged,
   });
 
@@ -29,7 +29,9 @@ class RatingStars extends StatelessWidget {
               ? Icons.star_rounded
               : (isHalf ? Icons.star_half_rounded : Icons.star_outline_rounded),
           size: size,
-          color: (isFilled || isHalf) ? color : Colors.black.withValues(alpha: 0.15),
+          color: (isFilled || isHalf)
+              ? (color ?? AppColors.warning)
+              : Colors.black.withValues(alpha: 0.15),
         );
 
         if (onRatingChanged != null) {

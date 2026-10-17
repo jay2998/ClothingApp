@@ -1,16 +1,16 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
+import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_typography.dart';
-import '../../providers/cart_provider.dart';
-import '../../providers/wishlist_provider.dart';
 import 'app_logo.dart';
 
 /// The single app bar used across the app.
 ///
-/// Carries the brand logo, a drawer trigger or back button, and the wishlist
-/// and bag badges. Detail screens opt out of the badges; tab screens opt out
-/// of the back button.
+/// Carries the brand logo, a drawer trigger or back button, and — on the tabs
+/// that ask for it — a search action. The wishlist and bag deliberately live in
+/// the bottom navigation only, so they are not repeated here.
 ///
 /// Use [AlminaSliverAppBar] where the bar has to live inside a `slivers` list.
 class AlminaAppBar extends StatelessWidget implements PreferredSizeWidget {
@@ -18,9 +18,13 @@ class AlminaAppBar extends StatelessWidget implements PreferredSizeWidget {
   final bool showLogo;
   final bool showDrawerButton;
   final bool showBackButton;
-  final bool showWishlistBadge;
-  final bool showCartBadge;
-  final Function(int)? onNavigateTab;
+
+  /// Show a search action on the right.
+  final bool showSearchButton;
+
+  /// Invoked by the search action. Required when [showSearchButton] is true.
+  final VoidCallback? onSearch;
+
   final List<Widget>? extraActions;
 
   /// Overrides the default back/menu glyph (e.g. a close button).
@@ -29,8 +33,9 @@ class AlminaAppBar extends StatelessWidget implements PreferredSizeWidget {
   /// Overrides the default `Navigator.pop` on the back button.
   final VoidCallback? onBack;
 
-  /// Hide the hairline under the bar.
-  final bool showDivider;
+  /// Drives the 1px hairline under the bar. The line is transparent at rest
+  /// and fades in once this reads true — see [ScrollUnderDetector].
+  final ValueListenable<bool>? scrollUnder;
 
   const AlminaAppBar({
     super.key,
@@ -38,24 +43,20 @@ class AlminaAppBar extends StatelessWidget implements PreferredSizeWidget {
     this.showLogo = true,
     this.showDrawerButton = false,
     this.showBackButton = false,
-    this.showWishlistBadge = true,
-    this.showCartBadge = true,
-    this.onNavigateTab,
+    this.showSearchButton = false,
+    this.onSearch,
     this.extraActions,
     this.leadingIcon,
     this.onBack,
-    this.showDivider = true,
+    this.scrollUnder,
   });
 
   @override
   Size get preferredSize =>
-      Size.fromHeight(kToolbarHeight + (showDivider ? 2 : 0));
+      const Size.fromHeight(kToolbarHeight + AppBarHairline.height);
 
   @override
   Widget build(BuildContext context) {
-    final cart = showCartBadge ? Provider.of<CartProvider>(context) : null;
-    final wishlist = showWishlistBadge ? Provider.of<WishlistProvider>(context) : null;
-
     Widget? leadingWidget;
     if (showDrawerButton) {
       leadingWidget = Builder(
@@ -91,54 +92,46 @@ class AlminaAppBar extends StatelessWidget implements PreferredSizeWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      shape: _curvedBottomShape,
       leading: leadingWidget,
       title: buildTitle(showLogo: showLogo, titleText: titleText),
       actions: buildActions(
-        context,
-        wishlist: wishlist,
-        cart: cart,
-        onNavigateTab: onNavigateTab,
+        showSearch: showSearchButton,
+        onSearch: onSearch,
         extraActions: extraActions,
       ),
-      bottom: showDivider ? _divider() : null,
+      bottom: AppBarHairline.bar(scrollUnder: scrollUnder),
     );
   }
 }
 
 /// Sliver variant of [AlminaAppBar], for bars that live inside a `slivers`
-/// list. Shares the same chrome, badges and tokens.
+/// list. Shares the same chrome, search action and hairline.
 class AlminaSliverAppBar extends StatelessWidget {
   final String? titleText;
   final bool showLogo;
   final bool showDrawerButton;
-  final bool showWishlistBadge;
-  final bool showCartBadge;
-  final Function(int)? onNavigateTab;
+  final bool showSearchButton;
+  final VoidCallback? onSearch;
   final List<Widget>? extraActions;
-   final bool pinned;
+  final bool pinned;
   final bool floating;
-  final bool showDivider;
+  final ValueListenable<bool>? scrollUnder;
 
   const AlminaSliverAppBar({
     super.key,
     this.titleText,
     this.showLogo = true,
     this.showDrawerButton = false,
-    this.showWishlistBadge = true,
-    this.showCartBadge = true,
-    this.onNavigateTab,
+    this.showSearchButton = false,
+    this.onSearch,
     this.extraActions,
     this.pinned = true,
     this.floating = false,
-    this.showDivider = true,
+    this.scrollUnder,
   });
 
   @override
   Widget build(BuildContext context) {
-    final cart = showCartBadge ? Provider.of<CartProvider>(context) : null;
-    final wishlist = showWishlistBadge ? Provider.of<WishlistProvider>(context) : null;
-
     return SliverAppBar(
       pinned: pinned,
       floating: floating,
@@ -147,7 +140,6 @@ class AlminaSliverAppBar extends StatelessWidget {
       elevation: 0,
       scrolledUnderElevation: 0,
       centerTitle: true,
-      shape: _curvedBottomShape,
       leading: showDrawerButton
           ? Builder(
               builder: (ctx) => Padding(
@@ -165,13 +157,11 @@ class AlminaSliverAppBar extends StatelessWidget {
           : null,
       title: buildTitle(showLogo: showLogo, titleText: titleText),
       actions: buildActions(
-        context,
-        wishlist: wishlist,
-        cart: cart,
-        onNavigateTab: onNavigateTab,
+        showSearch: showSearchButton,
+        onSearch: onSearch,
         extraActions: extraActions,
       ),
-      bottom: showDivider ? _divider() : null,
+      bottom: AppBarHairline.bar(scrollUnder: scrollUnder),
     );
   }
 }
@@ -198,127 +188,165 @@ Widget buildTitle({required bool showLogo, String? titleText}) {
   );
 }
 
-/// Wishlist and bag badge actions, shared by both app bar variants and by the
-/// home tab's own pinned header, so every tab carries the same two icons.
-List<Widget> buildActions(
-  BuildContext context, {
-  required WishlistProvider? wishlist,
-  required CartProvider? cart,
-  Function(int)? onNavigateTab,
+/// The right-hand actions. The header only ever shows a search button (plus any
+/// caller-supplied extras) — the wishlist and bag live in the bottom nav.
+List<Widget> buildActions({
+  bool showSearch = false,
+  VoidCallback? onSearch,
   List<Widget>? extraActions,
 }) {
   return [
     ...?extraActions,
-    if (wishlist != null)
+    if (showSearch)
       Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.only(right: 8),
         child: Center(
           child: AppBarIconButton(
-            onTap: () => onNavigateTab?.call(2),
-            semanticLabel: wishlist.itemCount > 0
-                ? 'Wishlist, ${wishlist.itemCount} items'
-                : 'Wishlist',
-            icon: Icons.favorite_border_rounded,
-            count: wishlist.itemCount,
-            badgeColor: AppColors.terracotta,
-          ),
-        ),
-      ),
-    if (cart != null)
-      Padding(
-        padding: const EdgeInsets.only(left: 3, right: 12),
-        child: Center(
-          child: AppBarIconButton(
-            onTap: () => onNavigateTab?.call(3),
-            semanticLabel: cart.itemCount > 0
-                ? 'Shopping bag, ${cart.itemCount} items'
-                : 'Shopping bag',
-            icon: Icons.shopping_bag_outlined,
-            count: cart.itemCount,
-            badgeColor: AppColors.primary,
+            onTap: onSearch ?? () {},
+            semanticLabel: 'Search',
+            icon: Icons.search_rounded,
           ),
         ),
       ),
   ];
 }
 
-PreferredSize _divider() {
-  return PreferredSize(
-    preferredSize: const Size.fromHeight(1),
-    child: Container(
-      color: AppColors.border.withValues(alpha: 0.5),
-      height: 1,
-    ),
-  );
+/// The 1px rule under the header.
+///
+/// Transparent at rest and fading in only once the screen's content has
+/// scrolled, so an idle page still reads as one continuous surface.
+class AppBarHairline extends StatelessWidget {
+  /// Height of the rule. Reserved whether or not the rule is showing, so the
+  /// bar never changes height as the line fades.
+  static const double height = 1;
+
+  final ValueListenable<bool>? scrollUnder;
+
+  const AppBarHairline({super.key, this.scrollUnder});
+
+  /// The [PreferredSizeWidget] the app bars drop into their `bottom` slot.
+  static PreferredSize bar({ValueListenable<bool>? scrollUnder}) {
+    return PreferredSize(
+      preferredSize: const Size.fromHeight(height),
+      child: AppBarHairline(scrollUnder: scrollUnder),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (scrollUnder == null) return const SizedBox(height: height);
+
+    return ValueListenableBuilder<bool>(
+      valueListenable: scrollUnder!,
+      builder: (context, scrolled, child) => AnimatedOpacity(
+        opacity: scrolled ? 1 : 0,
+        duration: AppMotion.fast,
+        curve: AppMotion.enter,
+        child: child,
+      ),
+      child: Container(height: height, color: AppColors.border),
+    );
+  }
 }
 
-/// A gentle continuous curve cut into the bottom edge of the top app bar,
-/// giving the navbar a soft, pill-like silhouette without rounding its top
-/// corners (it sits flush against the system status bar).
-final ShapeBorder _curvedBottomShape = const _CurvedBottomAppBar();
+/// A [Scaffold] whose app bar hairline reacts to the page's scroll.
+///
+/// Owns the [ValueNotifier] that drives [AppBarHairline], so tab screens can
+/// opt in without becoming stateful. The scrollable in [body] is wrapped in a
+/// [ScrollUnderDetector] automatically; the same notifier is handed to the
+/// [appBar] builder so the bar and the content share one signal.
+class ScrollUnderScaffold extends StatefulWidget {
+  final Key? scaffoldKey;
+  final Color? backgroundColor;
+  final Widget? drawer;
+  final Widget? bottomNavigationBar;
+  final PreferredSizeWidget Function(ValueNotifier<bool> scrollUnder) appBar;
+  final Widget body;
 
-class _CurvedBottomAppBar extends ShapeBorder {
-  const _CurvedBottomAppBar();
+  const ScrollUnderScaffold({
+    super.key,
+    required this.appBar,
+    required this.body,
+    this.scaffoldKey,
+    this.backgroundColor,
+    this.drawer,
+    this.bottomNavigationBar,
+  });
 
   @override
-  EdgeInsetsGeometry get dimensions =>
-      const EdgeInsets.only(bottom: _curveDepth);
-
-  @override
-  Path getOuterPath(Rect rect, {TextDirection? textDirection}) =>
-      _curvedPath(rect);
-
-  @override
-  Path getInnerPath(Rect rect, {TextDirection? textDirection}) =>
-      _curvedPath(rect);
-
-  @override
-  void paint(Canvas canvas, Rect rect, {TextDirection? textDirection}) {}
-
-  @override
-  ShapeBorder scale(double t) => this;
+  State<ScrollUnderScaffold> createState() => _ScrollUnderScaffoldState();
 }
 
-/// Depth of the bottom curve, in device pixels.
-const double _curveDepth = 18.0;
+class _ScrollUnderScaffoldState extends State<ScrollUnderScaffold> {
+  final ValueNotifier<bool> _scrollUnder = ValueNotifier<bool>(false);
 
-Path _curvedPath(Rect rect) {
-  final top = rect.top;
-  final bottom = rect.bottom;
-  final left = rect.left;
-  final right = rect.right;
+  @override
+  void dispose() {
+    _scrollUnder.dispose();
+    super.dispose();
+  }
 
-  return Path()
-    ..moveTo(left, top)
-    ..lineTo(left, bottom - _curveDepth)
-    ..cubicTo(
-      left,
-      bottom,
-      right,
-      bottom,
-      right,
-      bottom - _curveDepth,
-    )
-    ..lineTo(right, top)
-    ..close();
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      key: widget.scaffoldKey,
+      backgroundColor: widget.backgroundColor,
+      drawer: widget.drawer,
+      appBar: widget.appBar(_scrollUnder),
+      bottomNavigationBar: widget.bottomNavigationBar,
+      body: ScrollUnderDetector(notifier: _scrollUnder, child: widget.body),
+    );
+  }
 }
 
-/// Soft circular icon button used for the menu, back and action slots.
+/// Feeds the header hairline from a screen's own scroll.
+///
+/// Wrap the screen's scrollable with this and hand the same [notifier] to the
+/// app bar's `scrollUnder`. The notifier reads true once the content has left
+/// the top, and false again at rest. Only the page's outermost vertical scroll
+/// counts, so a horizontal carousel inside the page never flickers the line.
+class ScrollUnderDetector extends StatelessWidget {
+  final ValueNotifier<bool> notifier;
+  final Widget child;
+
+  const ScrollUnderDetector({
+    super.key,
+    required this.notifier,
+    required this.child,
+  });
+
+  /// Offset past which the content counts as scrolled.
+  static const double _threshold = 0.5;
+
+  bool _onNotification(ScrollNotification notification) {
+    if (notification.depth != 0 ||
+        notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    final scrolled = notification.metrics.pixels > _threshold;
+    if (notifier.value != scrolled) notifier.value = scrolled;
+    return false;
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return NotificationListener<ScrollNotification>(
+      onNotification: _onNotification,
+      child: child,
+    );
+  }
+}
+
+/// Soft circular icon button used for the menu, back and search slots.
 /// Keeps a 48x48 tap target around a 38px visual.
 class AppBarIconButton extends StatelessWidget {
   final VoidCallback onTap;
   final IconData icon;
 
-  /// Icon size. The wishlist and bag actions both use the default.
+  /// Icon size. Menu and search both use the default.
   final double iconSize;
 
   final String? semanticLabel;
-
-  /// Count shown in the corner badge. Zero or less hides it.
-  final int count;
-
-  /// Badge fill. Terracotta for the wishlist, ink for the bag.
-  final Color badgeColor;
 
   const AppBarIconButton({
     super.key,
@@ -326,22 +354,13 @@ class AppBarIconButton extends StatelessWidget {
     required this.icon,
     this.iconSize = 19,
     this.semanticLabel,
-    this.count = 0,
-    this.badgeColor = AppColors.terracotta,
   });
 
   /// Visual diameter of the soft circle.
   static const double _diameter = 38;
 
-  /// Diameter of the count pip.
-  static const double _pipSize = 15;
-
   @override
   Widget build(BuildContext context) {
-    // The pip is centred on the icon's own top-right corner, so it reads as
-    // part of the icon rather than as a dot floating beside it.
-    final pipInset = (_diameter - iconSize) / 2 - _pipSize / 2;
-
     return Semantics(
       button: true,
       label: semanticLabel,
@@ -377,64 +396,7 @@ class AppBarIconButton extends StatelessWidget {
                       size: iconSize,
                     ),
                   ),
-                  // The count, on the icon's corner.
-                  if (count > 0)
-                    Positioned(
-                      top: pipInset,
-                      right: pipInset,
-                      child: _CountPip(count: count, color: badgeColor),
-                    ),
                 ],
-              ),
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-/// The small filled count pip. Clamped so a three digit count cannot grow
-/// into a shape wider than the icon it belongs to.
-class _CountPip extends StatelessWidget {
-  final int count;
-  final Color color;
-
-  const _CountPip({required this.count, required this.color});
-
-  @override
-  Widget build(BuildContext context) {
-    final label = count > 99 ? '99+' : '$count';
-
-    return ConstrainedBox(
-      constraints: const BoxConstraints(minWidth: AppBarIconButton._pipSize),
-      child: SizedBox(
-        height: AppBarIconButton._pipSize,
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            color: color,
-            borderRadius: BorderRadius.circular(8),
-            border: Border.all(color: AppColors.surface, width: 1.4),
-          ),
-          child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 3),
-            child: Center(
-              // Shrink-wraps the count so a wider label widens the pip rather
-              // than pushing it off the icon.
-              widthFactor: 1,
-              // The pip is a fixed shape: its count never scales with the
-              // system text size, which would turn it into a lozenge.
-              child: MediaQuery.withNoTextScaling(
-                child: Text(
-                  label,
-                  maxLines: 1,
-                  style: const TextStyle(
-                    fontSize: 9.5,
-                    height: 1,
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.textLight,
-                  ),
-                ),
               ),
             ),
           ),

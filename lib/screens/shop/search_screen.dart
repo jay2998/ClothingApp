@@ -4,14 +4,17 @@ import 'package:provider/provider.dart';
 
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
-import '../../core/constants/app_spacing.dart';
+  import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/product_model.dart';
 import '../../providers/product_provider.dart';
 import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_chip.dart';
+import '../../widgets/common/empty_illustrations.dart';
+import '../../widgets/common/pressable_scale.dart';
 import 'product_detail_screen.dart';
 
 /// Full-screen search over the collection.
@@ -106,8 +109,7 @@ class _SearchScreenState extends State<SearchScreen> {
     if (term.isEmpty) return;
 
     _remember(term);
-    Provider.of<ProductProvider>(context, listen: false)
-        .setSearchQuery(term);
+    Provider.of<ProductProvider>(context, listen: false).setSearchQuery(term);
     Navigator.pop(context, term);
   }
 
@@ -115,9 +117,7 @@ class _SearchScreenState extends State<SearchScreen> {
     _remember(_query);
     Navigator.push(
       context,
-      MaterialPageRoute(
-        builder: (_) => ProductDetailScreen(product: product),
-      ),
+      AppPageRoute(builder: (_) => ProductDetailScreen(product: product)),
     );
   }
 
@@ -135,8 +135,6 @@ class _SearchScreenState extends State<SearchScreen> {
         showLogo: false,
         titleText: 'Search',
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
       ),
       body: Column(
         children: [
@@ -160,21 +158,29 @@ class _SearchScreenState extends State<SearchScreen> {
         AppSpacing.md,
         AppSpacing.sm,
       ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: TextField(
         controller: _controller,
         autofocus: true,
         textInputAction: TextInputAction.search,
         onChanged: _onChanged,
         onSubmitted: (_) => _apply(),
-        style: AppTypography.bodyMedium.copyWith(
-          color: AppColors.textPrimary,
-        ),
+        style: AppTypography.bodyMedium.copyWith(color: AppColors.textPrimary),
         decoration: InputDecoration(
           hintText: 'Search Almina',
           hintStyle: AppTypography.bodyMedium.copyWith(
             color: AppColors.textMuted,
           ),
-          prefixIcon: const Icon(
+          prefixIcon: Icon(
             Icons.search,
             color: AppColors.textMuted,
             size: 20,
@@ -193,23 +199,18 @@ class _SearchScreenState extends State<SearchScreen> {
           filled: true,
           fillColor: AppColors.surface,
           isDense: true,
-          contentPadding: const EdgeInsets.symmetric(
-            vertical: AppSpacing.sm,
-          ),
+          contentPadding: const EdgeInsets.symmetric(vertical: AppSpacing.sm),
           border: OutlineInputBorder(
             borderRadius: AppRadius.medium,
-            borderSide: const BorderSide(color: AppColors.border),
+            borderSide: BorderSide(color: AppColors.border),
           ),
           enabledBorder: OutlineInputBorder(
             borderRadius: AppRadius.medium,
-            borderSide: const BorderSide(color: AppColors.border),
+            borderSide: BorderSide(color: AppColors.border),
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: AppRadius.medium,
-            borderSide: const BorderSide(
-              color: AppColors.primary,
-              width: 1.2,
-            ),
+            borderSide: BorderSide(color: AppColors.link, width: 1.2),
           ),
         ),
       ),
@@ -235,10 +236,7 @@ class _SearchScreenState extends State<SearchScreen> {
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       children: [
         if (_recent.isNotEmpty) ...[
-          _sectionHeader(
-            'Recent',
-            onClear: () => setState(_recent.clear),
-          ),
+          _sectionHeader('Recent', onClear: () => setState(_recent.clear)),
           for (final term in _recent) _buildRecentRow(context, term),
           const SizedBox(height: AppSpacing.md),
         ],
@@ -306,7 +304,7 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListTile(
       onTap: () => _fill(term),
       minLeadingWidth: 0,
-      leading: const Icon(
+      leading: Icon(
         Icons.history_rounded,
         size: 20,
         color: AppColors.textMuted,
@@ -317,7 +315,7 @@ class _SearchScreenState extends State<SearchScreen> {
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
       ),
-      trailing: const Icon(
+      trailing: Icon(
         Icons.north_west_rounded,
         size: 16,
         color: AppColors.textMuted,
@@ -337,12 +335,34 @@ class _SearchScreenState extends State<SearchScreen> {
         children: [
           const SizedBox(height: AppSpacing.xl),
           Center(
-            child: Text(
-              'No matches for "${_query.trim()}"',
-              textAlign: TextAlign.center,
-              style: AppTypography.bodyMedium.copyWith(
-                color: AppColors.textSecondary,
-              ),
+            child: Column(
+              children: [
+                Container(
+                  width: 80,
+                  height: 80,
+                  decoration: BoxDecoration(
+                    color: AppColors.paperDeep,
+                    shape: BoxShape.circle,
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 20,
+                        offset: const Offset(0, 8),
+                      ),
+                    ],
+                  ),
+                  alignment: Alignment.center,
+                  child: const ParcelSnagEmpty(size: 48, strokeWidth: 1.2),
+                ),
+                const SizedBox(height: AppSpacing.md),
+                Text(
+                  'No matches for "${_query.trim()}"',
+                  textAlign: TextAlign.center,
+                  style: AppTypography.bodyMedium.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -354,7 +374,7 @@ class _SearchScreenState extends State<SearchScreen> {
     return ListView.separated(
       padding: const EdgeInsets.only(bottom: AppSpacing.xl),
       itemCount: shown.length + 1,
-      separatorBuilder: (context, index) => const Divider(
+      separatorBuilder: (context, index) => Divider(
         height: 1,
         indent: AppSpacing.md,
         endIndent: AppSpacing.md,
@@ -380,68 +400,89 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildResultRow(BuildContext context, ProductModel product) {
-    return InkWell(
+    return PressableScale(
+      scaleDown: 0.98,
       onTap: () => _openProduct(product),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(
+      child: Container(
+        margin: const EdgeInsets.symmetric(
           horizontal: AppSpacing.md,
-          vertical: AppSpacing.sm,
+          vertical: AppSpacing.sm / 2,
         ),
-        child: Row(
-          children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(AppRadius.sm),
-              child: SizedBox(
-                height: 66,
-                width: 54,
-                child: CachedNetworkImage(
-                  imageUrl: product.mainImage,
-                  fit: BoxFit.cover,
-                  placeholder: (context, url) => const ColoredBox(
-                    color: AppColors.paperDeep,
-                  ),
-                  errorWidget: (context, url, error) => const ColoredBox(
-                    color: AppColors.paperDeep,
-                    child: Icon(
-                      Icons.checkroom_outlined,
-                      size: 22,
-                      color: AppColors.textMuted,
+        decoration: BoxDecoration(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(AppRadius.sm),
+          border: Border.all(color: AppColors.borderLight),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.04),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpacing.md,
+            vertical: AppSpacing.sm,
+          ),
+          child: Row(
+            children: [
+              ClipRRect(
+                borderRadius: BorderRadius.circular(AppRadius.sm),
+                child: SizedBox(
+                  height: 66,
+                  width: 54,
+                  child: CachedNetworkImage(
+                    imageUrl: product.mainImage,
+                    fit: BoxFit.cover,
+                    // 54px in the result row.
+                    memCacheWidth: 162,
+                    placeholder: (context, url) =>
+                        ColoredBox(color: AppColors.paperDeep),
+                    errorWidget: (context, url, error) => ColoredBox(
+                      color: AppColors.paperDeep,
+                      child: Icon(
+                        Icons.checkroom_outlined,
+                        size: 22,
+                        color: AppColors.textMuted,
+                      ),
                     ),
                   ),
                 ),
               ),
-            ),
-            const SizedBox(width: AppSpacing.md),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    product.title,
-                    style: AppTypography.titleSmall.copyWith(fontSize: 14),
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  if ((product.categoryName ?? '').isNotEmpty) ...[
-                    const SizedBox(height: 2),
+              const SizedBox(width: AppSpacing.md),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
                     Text(
-                      product.categoryName!,
-                      style: AppTypography.caption,
+                      product.title,
+                      style: AppTypography.titleSmall.copyWith(fontSize: 14),
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
                     ),
+                    if ((product.categoryName ?? '').isNotEmpty) ...[
+                      const SizedBox(height: 2),
+                      Text(
+                        product.categoryName!,
+                        style: AppTypography.caption,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ],
+                    const SizedBox(height: AppSpacing.xs),
+                    Text(
+                      CurrencyFormatter.format(product.price),
+                      style: AppTypography.price.copyWith(fontSize: 14),
+                    ),
                   ],
-                  const SizedBox(height: AppSpacing.xs),
-                  Text(
-                    CurrencyFormatter.format(product.price),
-                    style: AppTypography.price.copyWith(fontSize: 14),
-                  ),
-                ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
   }
 }
+

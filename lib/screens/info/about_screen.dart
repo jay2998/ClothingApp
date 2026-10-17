@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
@@ -9,6 +10,7 @@ import '../../core/constants/app_typography.dart';
 import '../../providers/cms_provider.dart';
 import '../../widgets/common/luxury_badge.dart';
 import '../../widgets/common/almino_app_bar.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 
 class AboutScreen extends StatelessWidget {
   const AboutScreen({super.key});
@@ -20,7 +22,9 @@ class AboutScreen extends StatelessWidget {
     // Only figures the CMS actually sent are shown. The model fills absent
     // fields with placeholders, and a placeholder is not a statistic.
     final stats = cms.aboutStats
-        .where((stat) => stat.stat.trim().isNotEmpty && stat.label.trim().isNotEmpty)
+        .where(
+          (stat) => stat.stat.trim().isNotEmpty && stat.label.trim().isNotEmpty,
+        )
         .toList();
     // The partners section is the same story: it arrives with a built-in
     // "4.9/5 · Trusted by 1k+ customers", which is a claim rather than data,
@@ -35,11 +39,9 @@ class AboutScreen extends StatelessWidget {
       appBar: const AlminaAppBar(
         showLogo: false,
         showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
         titleText: 'Our Story',
       ),
-      body: RefreshIndicator(
+      body: AppRefreshIndicator(
         color: AppColors.terracotta,
         backgroundColor: AppColors.linen,
         onRefresh: () => cms.loadCmsData(),
@@ -54,14 +56,25 @@ class AboutScreen extends StatelessWidget {
                 height: 200,
                 width: double.infinity,
                 decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(AppRadius.lg),
                   border: Border.all(color: AppColors.border),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withValues(alpha: 0.08),
+                      blurRadius: 16,
+                      offset: const Offset(0, 6),
+                    ),
+                  ],
                 ),
                 clipBehavior: Clip.antiAlias,
                 child: CachedNetworkImage(
                   imageUrl: story.resolvedImage,
                   fit: BoxFit.cover,
-                  errorWidget: (context, error, stackTrace) => Container(color: AppColors.surface),
+                  // Full column width and 200 tall — a screenful, never the
+                  // whole uploaded file. Never upscales a smaller source.
+                  memCacheWidth: 1280,
+                  errorWidget: (context, error, stackTrace) =>
+                      Container(color: AppColors.surface),
                 ),
               ),
               const SizedBox(height: 18),
@@ -79,11 +92,18 @@ class AboutScreen extends StatelessWidget {
               // Trust Partner Bar from CMS, only when the CMS provided the copy.
               if (showTrustBar) ...[
                 Container(
-                  padding: const EdgeInsets.all(16),
+                  padding: const EdgeInsets.all(AppSpacing.md),
                   decoration: BoxDecoration(
                     color: AppColors.surface,
-                    borderRadius: BorderRadius.circular(16),
+                    borderRadius: BorderRadius.circular(AppRadius.lg),
                     border: Border.all(color: AppColors.borderLight),
+                    boxShadow: [
+                      BoxShadow(
+                        color: Colors.black.withValues(alpha: 0.06),
+                        blurRadius: 10,
+                        offset: const Offset(0, 3),
+                      ),
+                    ],
                   ),
                   child: Row(
                     children: [
@@ -95,7 +115,7 @@ class AboutScreen extends StatelessWidget {
                           ),
                           decoration: BoxDecoration(
                             color: AppColors.ink,
-                            borderRadius: BorderRadius.circular(8),
+                            borderRadius: BorderRadius.circular(AppRadius.sm),
                           ),
                           child: Text(
                             rating,
@@ -106,7 +126,7 @@ class AboutScreen extends StatelessWidget {
                             ),
                           ),
                         ),
-                        const SizedBox(width: 12),
+                        const SizedBox(width: AppSpacing.sm),
                       ],
                       Expanded(
                         child: Text(
@@ -147,6 +167,13 @@ class AboutScreen extends StatelessWidget {
                         color: AppColors.surface,
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(color: AppColors.borderLight),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withValues(alpha: 0.05),
+                            blurRadius: 8,
+                            offset: const Offset(0, 3),
+                          ),
+                        ],
                       ),
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
@@ -154,12 +181,12 @@ class AboutScreen extends StatelessWidget {
                           Text(
                             stat.stat,
                             style: AppTypography.displayMedium.copyWith(
-                              color: AppColors.primary,
+                              color: AppColors.link,
                               fontSize: 22,
                               fontWeight: FontWeight.w800,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: AppSpacing.xxs),
                           Text(
                             stat.label,
                             style: AppTypography.bodySmall.copyWith(
@@ -221,13 +248,24 @@ class AboutScreen extends StatelessWidget {
     return trimmed;
   }
 
-  Widget _pillarCard({required String title, required String description, required IconData icon}) {
+  Widget _pillarCard({
+    required String title,
+    required String description,
+    required IconData icon,
+  }) {
     return Container(
       padding: const EdgeInsets.all(18),
       decoration: BoxDecoration(
         color: AppColors.surface,
         borderRadius: AppRadius.large,
         border: Border.all(color: AppColors.borderLight),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withValues(alpha: 0.06),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -237,6 +275,13 @@ class AboutScreen extends StatelessWidget {
             decoration: BoxDecoration(
               color: AppColors.surfaceMuted,
               borderRadius: BorderRadius.circular(AppRadius.md),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withValues(alpha: 0.05),
+                  blurRadius: 6,
+                  offset: const Offset(0, 2),
+                ),
+              ],
             ),
             child: Icon(icon, size: 22, color: AppColors.accentGoldDark),
           ),
@@ -245,7 +290,10 @@ class AboutScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title, style: AppTypography.headingSmall.copyWith(fontSize: 15)),
+                Text(
+                  title,
+                  style: AppTypography.headingSmall.copyWith(fontSize: 15),
+                ),
                 const SizedBox(height: 6),
                 Text(description, style: AppTypography.bodyMedium),
               ],
@@ -256,3 +304,4 @@ class AboutScreen extends StatelessWidget {
     );
   }
 }
+

@@ -1,4 +1,7 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
 
@@ -14,18 +17,39 @@ import '../../providers/cart_provider.dart';
 import '../common/app_button.dart';
 import '../common/app_chip.dart';
 import '../common/fabric_dot.dart';
-import '../common/hang_tag.dart';
+import '../common/pressable_scale.dart';
+import '../common/reveal.dart';
 import '../common/shimmer_loading.dart';
 
 /// The tile colours a card's imagery sits on, in rotation.
-const _tileColors = <Color>[
+final _tileColors = <Color>[
   AppColors.tileRose,
   AppColors.tileSage,
   AppColors.tileSand,
 ];
 
+/// Renders a title in sentence case: the first letter capitalised, the rest
+/// lower-cased. Product feeds arrive in assorted casing, so the card
+/// normalises rather than trusting the source.
+String _sentenceCase(String input) {
+  final trimmed = input.trim();
+  if (trimmed.isEmpty) return trimmed;
+  return trimmed[0].toUpperCase() + trimmed.substring(1).toLowerCase();
+}
+
 /// Product card: imagery on a rotating tile colour, name below, a hang-tag
 /// price, and the colourway the model actually offers.
+/// Hero tag shared with the product detail screen, so a card's photograph
+/// flies into the gallery.
+///
+/// The tag lives with the widget that draws the hero: every surface that can
+/// open a product — a grid, a carousel, a related-products rail — imports this
+/// file anyway. One rule keeps it safe: the same product may appear at most
+/// once per screen under the same tag, so a screen that shows it in several
+/// places (the home page's spotlight and its rails) suffixes the tag per
+/// section instead.
+String productHeroTag(ProductModel product) => 'product-image-${product.slug}';
+
 class ProductCard extends StatelessWidget {
   final ProductModel product;
   final VoidCallback? onTap;
@@ -66,16 +90,32 @@ class ProductCard extends StatelessWidget {
       builder: (context, wishlist, cart, _) {
         final isWishlisted = wishlist.isWishlisted(product.slug);
 
-        return GestureDetector(
+        return PressableScale(
           onTap: onTap,
           onLongPress: onLongPress,
+          scaleDown: 0.95,
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              AspectRatio(
-                aspectRatio: 3 / 4,
-                child: ClipRRect(
+        AspectRatio(
+          aspectRatio: 3 / 4,
+          child: Container(
+            decoration: BoxDecoration(
+              borderRadius: AppRadius.xxlRadius,
+              border: Border.all(
+                color: AppColors.border.withValues(alpha: 0.5),
+                width: 1,
+              ),
+              boxShadow: [
+                BoxShadow(
+                  color: AppColors.shadow.withValues(alpha: 0.18),
+                  blurRadius: 16,
+                  offset: const Offset(0, 6),
+                ),
+              ],
+            ),
+            child: ClipRRect(
                   borderRadius: AppRadius.xxlRadius,
                   child: Stack(
                     fit: StackFit.expand,
@@ -89,24 +129,19 @@ class ProductCard extends StatelessWidget {
                         _buildImage(),
                       if (product.isSoldOut) _buildSoldOutScrim(),
 
-                      // Status, top-left
-                      Positioned(
-                        top: 8,
-                        left: 8,
-                        child: product.isSoldOut
-                            ? const _StatusPill(
-                                label: 'Sold out',
-                                backgroundColor: AppColors.ink,
-                                textColor: AppColors.paper,
-                              )
-                            : product.hasDiscount
-                            ? _StatusPill(
-                                label: 'Sale -${product.discountPercentage}%',
-                                backgroundColor: AppColors.paper,
-                                textColor: AppColors.ink,
-                              )
-                            : const SizedBox.shrink(),
-                      ),
+                      // Sale mark, top-left. A sold-out piece is dimmed with a
+                      // centred badge instead, so no status pill competes with
+                      // it.
+                      if (!product.isSoldOut && product.hasDiscount)
+                        Positioned(
+                          top: 8,
+                          left: 8,
+                          child: _StatusPill(
+                            label: 'Sale -${product.discountPercentage}%',
+                            backgroundColor: AppColors.textLight,
+                            textColor: AppColors.ink,
+                          ),
+                        ),
 
                       // Wishlist heart, top-right. 48x48 tap target.
                       Positioned(
@@ -131,8 +166,16 @@ class ProductCard extends StatelessWidget {
                   ),
                 ),
               ),
+              ),
               const SizedBox(height: AppSpacing.sm),
-              _buildDetails(),
+              // The copy lands a beat after the imagery, so the card reads as
+              // being built rather than appearing all at once.
+              Reveal(
+                delay: const Duration(milliseconds: 140),
+                dy: 8,
+                duration: AppMotion.base,
+                child: _buildDetails(),
+              ),
             ],
           ),
         );
@@ -145,25 +188,43 @@ class ProductCard extends StatelessWidget {
   // ---------------------------------------------------------------------------
 
   Widget _buildImage() {
-    return CachedNetworkImage(
-      imageUrl: product.mainImage,
-      fit: BoxFit.cover,
-      memCacheWidth: 450,
-      memCacheHeight: 600,
-      placeholder: (context, url) =>
-          const ShimmerLoading(child: ShimmerBox(borderRadius: 0)),
-      errorWidget: (context, url, error) => const Center(
-        child: Icon(
-          Icons.image_not_supported_outlined,
-          color: AppColors.textMuted,
-          size: 28,
+    // The photograph settles down from a touch larger than its frame, which
+    // is what makes a card of cards feel dealt onto the page.
+    return Reveal(
+      duration: AppMotion.slow,
+      dy: 0,
+      scale: 1.08,
+      child: CachedNetworkImage(
+        imageUrl: product.mainImage,
+        fit: BoxFit.cover,
+        memCacheWidth: 450,
+        memCacheHeight: 600,
+        placeholder: (context, url) =>
+            const ShimmerLoading(child: ShimmerBox(borderRadius: 0)),
+        errorWidget: (context, url, error) => Center(
+          child: Icon(
+            Icons.image_not_supported_outlined,
+            color: AppColors.textMuted,
+            size: 28,
+          ),
         ),
       ),
     );
   }
 
+  /// Dim the image and centre a "Sold out" badge over it, so the state reads
+  /// from the picture itself rather than a corner tag.
   Widget _buildSoldOutScrim() {
-    return ColoredBox(color: AppColors.ink.withValues(alpha: 0.4));
+    return ColoredBox(
+      color: AppColors.ink.withValues(alpha: 0.45),
+      child: Center(
+        child: _StatusPill(
+          label: 'Sold out',
+          backgroundColor: AppColors.textLight,
+          textColor: AppColors.ink,
+        ),
+      ),
+    );
   }
 
   Widget _buildDetails() {
@@ -172,27 +233,29 @@ class ProductCard extends StatelessWidget {
       mainAxisSize: MainAxisSize.min,
       children: [
         Text(
-          product.title,
+          _sentenceCase(product.title),
           style: AppTypography.titleSmall.copyWith(
             fontSize: 13,
-            color: AppColors.ink,
+            color: AppColors.textPrimary,
           ),
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
         ),
-        const SizedBox(height: AppSpacing.xs),
+        const SizedBox(height: AppSpacing.xxs),
         Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
+          crossAxisAlignment: CrossAxisAlignment.baseline,
+          textBaseline: TextBaseline.alphabetic,
           children: [
-            Flexible(
-              child: HangTag(price: CurrencyFormatter.format(product.price)),
+            Text(
+              CurrencyFormatter.format(product.price),
+              style: AppTypography.price.copyWith(fontSize: 13.5),
             ),
             if (product.hasDiscount) ...[
               const SizedBox(width: AppSpacing.xs),
               Flexible(
                 child: Text(
                   CurrencyFormatter.format(product.originalPrice),
-                  style: AppTypography.priceOriginal.copyWith(fontSize: 12),
+                  style: AppTypography.priceOriginal.copyWith(fontSize: 11.5),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
@@ -210,15 +273,18 @@ class ProductCard extends StatelessWidget {
   }
 
   Widget _buildColorway() {
+    final shown = product.colors.take(4).toList();
     return Row(
       children: [
-        for (final name in product.colors.take(4))
+        for (var i = 0; i < shown.length; i++)
           Padding(
             padding: const EdgeInsets.only(right: 6),
             child: FabricDot(
-              color: FabricDot.swatchFor(name),
-              isSelected: false,
-              size: 14,
+              color: FabricDot.swatchFor(shown[i]),
+              isSelected: i == 0,
+              showCheck: false,
+              size: 12,
+              ringWidth: 1.5,
             ),
           ),
         if (product.colors.length > 4)
@@ -282,9 +348,9 @@ class ProductCard extends StatelessWidget {
         SnackBar(
           content: Row(
             children: [
-              const Icon(
+              Icon(
                 Icons.check_circle_rounded,
-                color: AppColors.paper,
+                color: AppColors.textLight,
                 size: 18,
               ),
               const SizedBox(width: AppSpacing.sm),
@@ -450,6 +516,15 @@ class _StitchHeartState extends State<_StitchHeart>
 
   @override
   Widget build(BuildContext context) {
+    // A gentle pulse while wishlisted so the saved state stays noticeable
+    // without demanding attention.
+    final pulse = widget.isWishlisted
+        ? Curves.easeInOut.transform(
+            (math.sin(DateTime.now().millisecondsSinceEpoch / 600) * 0.5 + 0.5)
+                .clamp(0.0, 1.0),
+          )
+        : 1.0;
+
     return Semantics(
       button: true,
       label: widget.isWishlisted ? 'Remove from wishlist' : 'Add to wishlist',
@@ -459,7 +534,9 @@ class _StitchHeartState extends State<_StitchHeart>
           onTap: _handleTap,
           customBorder: const CircleBorder(),
           child: Center(
-            child: AnimatedBuilder(
+            child: Transform.scale(
+              scale: pulse,
+              child: AnimatedBuilder(
               animation: _controller,
               builder: (context, _) {
                 // Before the first toggle the heart rests fully drawn, so it
@@ -474,7 +551,7 @@ class _StitchHeartState extends State<_StitchHeart>
                   height: 34,
                   width: 34,
                   decoration: BoxDecoration(
-                    color: AppColors.paper.withValues(alpha: 0.94),
+                    color: AppColors.textLight.withValues(alpha: 0.94),
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.line),
                   ),
@@ -493,6 +570,7 @@ class _StitchHeartState extends State<_StitchHeart>
           ),
         ),
       ),
+    ),
     );
   }
 }
@@ -559,11 +637,57 @@ class _HeartPainter extends CustomPainter {
 }
 
 /// Circular "+" that opens the quick-add flow.
-class _QuickAddButton extends StatelessWidget {
+///
+/// Tapping it answers back: the glyph spins a full turn while a ring expands
+/// out from under it, so the tap is acknowledged even though a sheet may still
+/// be sliding up.
+class _QuickAddButton extends StatefulWidget {
   final bool isEnabled;
   final VoidCallback onTap;
 
   const _QuickAddButton({required this.isEnabled, required this.onTap});
+
+  @override
+  State<_QuickAddButton> createState() => _QuickAddButtonState();
+}
+
+class _QuickAddButtonState extends State<_QuickAddButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 560),
+  );
+
+  /// The glyph pops 1 → 1.25 → 1 on a spring, then spins a full turn.
+  late final Animation<double> _pop = TweenSequence<double>([
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.0,
+        end: 1.25,
+      ).chain(CurveTween(curve: Curves.easeOut)),
+      weight: 30,
+    ),
+    TweenSequenceItem(
+      tween: Tween(
+        begin: 1.25,
+        end: 1.0,
+      ).chain(CurveTween(curve: Curves.easeOutBack)),
+      weight: 70,
+    ),
+  ]).animate(_controller);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    if (!widget.isEnabled) return;
+    HapticFeedback.selectionClick();
+    _controller.forward(from: 0);
+    widget.onTap();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -573,24 +697,66 @@ class _QuickAddButton extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: isEnabled ? onTap : null,
+          onTap: _handleTap,
           customBorder: const CircleBorder(),
+          splashColor: AppColors.terracotta.withValues(alpha: 0.35),
+          highlightColor: Colors.transparent,
           child: Center(
-            child: Container(
-              height: 32,
-              width: 32,
-              decoration: BoxDecoration(
-                color: isEnabled ? AppColors.ink : AppColors.paperSunken,
-                shape: BoxShape.circle,
-                border: isEnabled
-                    ? null
-                    : Border.all(color: AppColors.lineSoft),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                Icons.add_rounded,
-                size: 18,
-                color: isEnabled ? AppColors.paper : AppColors.textMuted,
+            child: AnimatedBuilder(
+              animation: _controller,
+              builder: (context, child) {
+                return SizedBox(
+                  height: 48,
+                  width: 48,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    children: [
+                      // A ring that blooms outwards and fades as it goes.
+                      if (_controller.value > 0 && _controller.value < 1)
+                        Transform.scale(
+                          scale: 1 + _controller.value * 0.9,
+                          child: Container(
+                            height: 32,
+                            width: 32,
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                color: AppColors.textPrimary.withValues(
+                                  alpha: (1 - _controller.value) * 0.5,
+                                ),
+                                width: 1.5,
+                              ),
+                            ),
+                          ),
+                        ),
+                      Transform.rotate(
+                        angle: _controller.value * 6.28318,
+                        child: Transform.scale(scale: _pop.value, child: child),
+                      ),
+                    ],
+                  ),
+                );
+              },
+              child: Container(
+                height: 32,
+                width: 32,
+                decoration: BoxDecoration(
+                  color: widget.isEnabled
+                      ? AppColors.ink
+                      : AppColors.paperSunken,
+                  shape: BoxShape.circle,
+                  border: widget.isEnabled
+                      ? null
+                      : Border.all(color: AppColors.lineSoft),
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  Icons.add_rounded,
+                  size: 18,
+                  color: widget.isEnabled
+                      ? AppColors.textLight
+                      : AppColors.textMuted,
+                ),
               ),
             ),
           ),
@@ -661,9 +827,11 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                     child: CachedNetworkImage(
                       imageUrl: product.mainImage,
                       fit: BoxFit.cover,
+                      // 56px in the quick-add sheet.
+                      memCacheWidth: 168,
                       errorWidget: (context, url, error) => Container(
                         color: AppColors.paperDeep,
-                        child: const Icon(
+                        child: Icon(
                           Icons.image_not_supported_outlined,
                           size: 20,
                           color: AppColors.textMuted,
@@ -691,7 +859,7 @@ class _QuickAddSheetState extends State<_QuickAddSheet> {
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: AppSpacing.xxs),
                       Text(
                         CurrencyFormatter.format(product.price),
                         style: AppTypography.price,

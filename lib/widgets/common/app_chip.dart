@@ -11,7 +11,7 @@ import '../../core/constants/app_typography.dart';
 ///
 /// [onTap] always fires, so callers guard against redundant selection the same
 /// way they would with a ChoiceChip's `onSelected`.
-class AppChip extends StatelessWidget {
+class AppChip extends StatefulWidget {
   final String label;
   final bool isSelected;
   final VoidCallback? onTap;
@@ -43,56 +43,89 @@ class AppChip extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
-    final fill = isSelected
-        ? (selectedColor ?? AppColors.primary)
-        : (unselectedColor ?? AppColors.surface);
-    final fg = isSelected
-        ? (selectedTextColor ?? AppColors.textLight)
-        : (unselectedTextColor ?? AppColors.textPrimary);
-    final border = isSelected
-        ? (selectedBorderColor ?? selectedColor ?? AppColors.primary)
-        : (unselectedBorderColor ?? AppColors.border);
+  State<AppChip> createState() => _AppChipState();
+}
 
-    final labelColor = isDisabled ? AppColors.textDisabled : fg;
+class _AppChipState extends State<AppChip> {
+  bool _pressed = false;
+
+  void _onTapDown(_) => setState(() => _pressed = true);
+  void _onTapUp(_) => setState(() => _pressed = false);
+  void _onTapCancel() => setState(() => _pressed = false);
+
+  @override
+  Widget build(BuildContext context) {
+    final fill = widget.isSelected
+        ? (widget.selectedColor ?? AppColors.cta)
+        : (widget.unselectedColor ?? AppColors.surface);
+    final fg = widget.isSelected
+        ? (widget.selectedTextColor ?? AppColors.textLight)
+        : (widget.unselectedTextColor ?? AppColors.textPrimary);
+    final border = widget.isSelected
+        ? (widget.selectedBorderColor ?? widget.selectedColor ?? AppColors.cta)
+        : (widget.unselectedBorderColor ?? AppColors.border);
+
+    final labelColor = widget.isDisabled ? AppColors.textDisabled : fg;
+    final scale = 1 - (0.06 * (_pressed ? 1 : 0));
 
     return Material(
       color: Colors.transparent,
-      child: InkWell(
-        onTap: isDisabled ? null : onTap,
-        borderRadius: BorderRadius.circular(999),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 160),
-          padding: const EdgeInsets.symmetric(
-            horizontal: AppSpacing.md,
-            vertical: AppSpacing.xs,
-          ),
-          decoration: BoxDecoration(
-            color: fill,
+      child: GestureDetector(
+        onTapDown: widget.isDisabled || widget.onTap == null ? null : _onTapDown,
+        onTapUp: widget.isDisabled || widget.onTap == null ? null : _onTapUp,
+        onTapCancel: widget.isDisabled || widget.onTap == null ? null : _onTapCancel,
+        child: AnimatedScale(
+          scale: scale,
+          duration: const Duration(milliseconds: 80),
+          curve: Curves.easeOut,
+          child: InkWell(
+            onTap: widget.isDisabled ? null : widget.onTap,
             borderRadius: BorderRadius.circular(999),
-            border: Border.all(
-              color: isDisabled ? AppColors.borderLight : border,
-            ),
-          ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (leadingIcon != null) ...[
-                IconTheme(
-                  data: IconThemeData(color: labelColor, size: 14),
-                  child: leadingIcon!,
-                ),
-                const SizedBox(width: AppSpacing.xxs),
-              ],
-              Text(
-                label,
-                style: AppTypography.buttonSmall.copyWith(
-                  color: labelColor,
-                  decoration: isDisabled ? TextDecoration.lineThrough : null,
-                  decorationColor: AppColors.textDisabled,
-                ),
+            child: AnimatedContainer(
+              duration: const Duration(milliseconds: 160),
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpacing.md,
+                vertical: AppSpacing.xs,
               ),
-            ],
+              decoration: BoxDecoration(
+                color: fill,
+                borderRadius: BorderRadius.circular(999),
+                border: Border.all(
+                  color: widget.isDisabled ? AppColors.borderLight : border,
+                ),
+                boxShadow: widget.isSelected
+                    ? [
+                        BoxShadow(
+                          color: fill.withValues(alpha: 0.35),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ]
+                    : null,
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (widget.leadingIcon != null) ...[
+                    IconTheme(
+                      data: IconThemeData(color: labelColor, size: 14),
+                      child: widget.leadingIcon!,
+                    ),
+                    const SizedBox(width: AppSpacing.xxs),
+                  ],
+                  Text(
+                    widget.label,
+                    style: AppTypography.buttonSmall.copyWith(
+                      color: labelColor,
+                      decoration: widget.isDisabled
+                          ? TextDecoration.lineThrough
+                          : null,
+                      decorationColor: AppColors.textDisabled,
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),

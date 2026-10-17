@@ -6,6 +6,7 @@ import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/data/clothing_data.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/product_model.dart';
 import '../../providers/product_provider.dart';
@@ -16,6 +17,8 @@ import '../../widgets/common/app_button.dart';
 import '../../widgets/common/app_chip.dart';
 import '../../widgets/common/arch_image.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
+import '../../widgets/common/scroll_visibility.dart';
+import '../../widgets/common/segmented_control.dart';
 import '../../widgets/common/staggered_cell.dart';
 import '../../widgets/common/trending_carousel.dart';
 import '../../widgets/navigation/app_drawer.dart';
@@ -53,6 +56,10 @@ class _ShopScreenState extends State<ShopScreen> {
   late final ScrollController _scrollController;
   final TextEditingController _searchController = TextEditingController();
 
+  /// The page's scroll offset, published for scroll-triggered reveals: cells
+  /// below the fold deal themselves in as the shopper scrolls to them.
+  final ValueNotifier<double> _scrollPixels = ValueNotifier<double>(0);
+
   /// The term currently applied to the provider. Owned by the full-screen
   /// search, mirrored here so the field can show it.
   String _searchText = '';
@@ -67,12 +74,14 @@ class _ShopScreenState extends State<ShopScreen> {
   @override
   void dispose() {
     _searchController.dispose();
+    _scrollPixels.dispose();
     _scrollController.removeListener(_onScroll);
     _scrollController.dispose();
     super.dispose();
   }
 
   void _onScroll() {
+    _scrollPixels.value = _scrollController.position.pixels;
     if (_scrollController.position.pixels >=
         _scrollController.position.maxScrollExtent - 250) {
       final productProvider = Provider.of<ProductProvider>(
@@ -224,18 +233,22 @@ class _ShopScreenState extends State<ShopScreen> {
                   ),
                   const SizedBox(height: AppSpacing.lg),
 
-                  if (provider.categories.isNotEmpty) ...[
+                  if (ClothingData.categories.isNotEmpty) ...[
                     Text('CATEGORY', style: AppTypography.overline),
                     const SizedBox(height: AppSpacing.sm),
                     Wrap(
                       spacing: AppSpacing.xs,
                       runSpacing: AppSpacing.xs,
-                      children: provider.categories.map((cat) {
+                      children: ClothingData.categories.map((cat) {
+                        final isSelected = stagedCategory == cat.name;
                         return AppChip(
                           label: cat.name,
-                          isSelected: stagedCategory == cat.name,
-                          onTap: () =>
-                              setSheetState(() => stagedCategory = cat.name),
+                          isSelected: isSelected,
+                          onTap: () => setSheetState(
+                            () => stagedCategory = isSelected
+                                ? 'All Products'
+                                : cat.name,
+                          ),
                         );
                       }).toList(),
                     ),
@@ -335,45 +348,53 @@ class _ShopScreenState extends State<ShopScreen> {
         !productProvider.isLoading &&
         products.isEmpty;
 
-    return Scaffold(
-      key: widget.scaffoldKey,
+    return ScrollUnderScaffold(
+      scaffoldKey: widget.scaffoldKey,
       backgroundColor: AppColors.linen,
       drawer: AppDrawer(onNavigateTab: widget.onNavigateTab),
-      appBar: AlminaAppBar(
+      appBar: (scrollUnder) => AlminaAppBar(
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: widget.onNavigateTab,
+        showSearchButton: true,
+        onSearch: _openSearch,
+        scrollUnder: scrollUnder,
       ),
       // A fixed header above the scroll view, rather than a pinned sliver.
       // A pinned SliverPersistentHeader asserts whenever the remaining paint
       // extent drops below its minExtent, which happens on short result sets.
-      body: Column(
-        children: [
-          _buildStickyTop(productProvider),
-          Expanded(
-            child: RefreshIndicator(
-              color: AppColors.accentGold,
-              backgroundColor: AppColors.linen,
-              onRefresh: _handleRefresh,
-              child: CustomScrollView(
-                controller: _scrollController,
-                physics: const AlwaysScrollableScrollPhysics(),
-                slivers: [
-                  // Result count + Sort / Filter
-                  SliverToBoxAdapter(
-                    child: _buildToolbar(productProvider, matchCount),
-                  ),
+      // The scope below publishes the scroll feed so grid cells reveal as the
+      // shopper reaches them.
+      body: ScrollVisibilityScope(
+        pixels: _scrollPixels,
+        child: Column(
+          children: [
+            _buildStickyTop(productProvider),
+            Expanded(
+              child: RefreshIndicator(
+                color: AppColors.accentGold,
+                backgroundColor: AppColors.linen,
+                onRefresh: _handleRefresh,
+                child: CustomScrollView(
+                  controller: _scrollController,
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  slivers: [
+                    // Result count + Sort / Filter
+                    SliverToBoxAdapter(
+                      child: _buildToolbar(productProvider, matchCount),
+                    ),
 
-                  // Content
-                  if (productProvider.isLoading)
-                    _buildSkeletonGrid()
-                  else if (hasError)
-                    SliverFillRemaining(
-                      hasScrollBody: false,
-                      child: _buildErrorState(productProvider),
-                    )
-                  else if (products.isEmpty)
-                    ...[
+                    // Content
+                    if (productProvider.isLoading)
+                      _buildSkeletonGrid()
+                    else if (hasError) ...[
+                      SliverFillRemaining(
+                        hasScrollBody: false,
+                        child: _buildErrorState(productProvider),
+                      ),
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: NavBarClearance.of(context)),
+                      ),
+                    ] else if (products.isEmpty) ...[
                       SliverFillRemaining(
                         hasScrollBody: false,
                         child: _buildEmptyState(productProvider),
@@ -384,14 +405,17 @@ class _ShopScreenState extends State<ShopScreen> {
                       SliverToBoxAdapter(
                         child: TrendingCarousel(onOpen: _openTrending),
                       ),
-                    ]
-                  else
-                    _buildProductGrid(products),
-                ],
+                      SliverToBoxAdapter(
+                        child: SizedBox(height: NavBarClearance.of(context)),
+                      ),
+                    ] else
+                      _buildProductGrid(products),
+                  ],
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -403,6 +427,8 @@ class _ShopScreenState extends State<ShopScreen> {
   double _searchHeight(double scale) => 46 * scale;
 
   double _chipRowHeight(double scale) => 36 * scale;
+
+  double _segmentHeight(double scale) => 40 * scale;
 
   Widget _buildStickyTop(ProductProvider provider) {
     final scale = AppTextScale.factorOf(context);
@@ -436,7 +462,7 @@ class _ShopScreenState extends State<ShopScreen> {
                   hintStyle: AppTypography.bodyMedium.copyWith(
                     color: AppColors.textMuted,
                   ),
-                  prefixIcon: const Icon(
+                  prefixIcon: Icon(
                     Icons.search,
                     color: AppColors.textMuted,
                     size: 20,
@@ -457,11 +483,11 @@ class _ShopScreenState extends State<ShopScreen> {
                   ),
                   border: OutlineInputBorder(
                     borderRadius: AppRadius.medium,
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: AppRadius.medium,
-                    borderSide: const BorderSide(color: AppColors.border),
+                    borderSide: BorderSide(color: AppColors.border),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: AppRadius.medium,
@@ -474,21 +500,34 @@ class _ShopScreenState extends State<ShopScreen> {
               ),
             ),
           ),
-          // Department chips — the selected one fills with ink.
+          // Gender tabs — a single segmented control instead of a chip row.
           const SizedBox(height: AppSpacing.sm),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+            child: SegmentedControl(
+              height: _segmentHeight(scale),
+              segments: _departments,
+              value: provider.selectedDepartment,
+              onChanged: provider.setSelectedDepartment,
+            ),
+          ),
+          const SizedBox(height: AppSpacing.sm),
+
+          // One category row at a time — the clothing categories. Tapping the
+          // active chip again clears the filter.
           SizedBox(
             height: _chipRowHeight(scale),
             child: ListView.separated(
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-              itemCount: _departments.length,
+              itemCount: ClothingData.categories.length,
               separatorBuilder: (context, index) =>
                   const SizedBox(width: AppSpacing.xs),
               itemBuilder: (context, index) {
-                final dept = _departments[index];
-                final isSelected = provider.selectedDepartment == dept;
+                final category = ClothingData.categories[index];
+                final isSelected = provider.selectedCategory == category.name;
                 return AppChip(
-                  label: dept,
+                  label: category.name,
                   isSelected: isSelected,
                   selectedColor: AppColors.ink,
                   selectedTextColor: AppColors.paper,
@@ -496,43 +535,14 @@ class _ShopScreenState extends State<ShopScreen> {
                   unselectedColor: AppColors.paper,
                   unselectedBorderColor: AppColors.border,
                   unselectedTextColor: AppColors.textSecondary,
-                  onTap: () => provider.setSelectedDepartment(dept),
+                  onTap: () => provider.setSelectedCategory(
+                    isSelected ? 'All Products' : category.name,
+                  ),
                 );
               },
             ),
           ),
           const SizedBox(height: AppSpacing.sm),
-
-          // Category chips
-          if (provider.categories.isNotEmpty) ...[
-            SizedBox(
-              height: _chipRowHeight(scale),
-              child: ListView.separated(
-                scrollDirection: Axis.horizontal,
-                padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
-                itemCount: provider.categories.length,
-                separatorBuilder: (context, index) =>
-                    const SizedBox(width: AppSpacing.xs),
-                itemBuilder: (context, index) {
-                  final category = provider.categories[index];
-                  final isSelected =
-                      provider.selectedCategory == category.name;
-                  return AppChip(
-                    label: category.name,
-                    isSelected: isSelected,
-                    selectedColor: AppColors.ink,
-                    selectedTextColor: AppColors.paper,
-                    selectedBorderColor: AppColors.ink,
-                    unselectedColor: AppColors.paper,
-                    unselectedBorderColor: AppColors.border,
-                    unselectedTextColor: AppColors.textSecondary,
-                    onTap: () => provider.setSelectedCategory(category.name),
-                  );
-                },
-              ),
-            ),
-            const SizedBox(height: AppSpacing.sm),
-          ],
         ],
       ),
     );
@@ -616,7 +626,7 @@ class _ShopScreenState extends State<ShopScreen> {
                 Container(
                   width: 6,
                   height: 6,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.accentGold,
                     shape: BoxShape.circle,
                   ),
@@ -729,7 +739,12 @@ class _ShopScreenState extends State<ShopScreen> {
 
     // Mirrors the real rhythm so the page does not jump when data lands.
     return SliverPadding(
-      padding: const EdgeInsets.symmetric(horizontal: AppSpacing.md),
+      padding: EdgeInsets.fromLTRB(
+        AppSpacing.md,
+        0,
+        AppSpacing.md,
+        NavBarClearance.of(context),
+      ),
       sliver: SliverList(
         delegate: SliverChildListDelegate([
           for (var row = 0; row < 2; row++) ...[
@@ -764,13 +779,16 @@ class _ShopScreenState extends State<ShopScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
-              Icons.checkroom_outlined,
-              size: 56,
-              color: AppColors.textMuted,
-            ),
+              Icon(
+                Icons.checkroom_outlined,
+                size: 56,
+                color: AppColors.textMuted,
+              ),
             const SizedBox(height: AppSpacing.lg),
-            Text('No products found', style: AppTypography.titleMedium),
+            Text(
+              'No products match your filters',
+              style: AppTypography.titleMedium,
+            ),
             const SizedBox(height: AppSpacing.xs),
             Text(
               'Try clearing your filters or search with another term.',
@@ -800,7 +818,7 @@ class _ShopScreenState extends State<ShopScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(
+            Icon(
               Icons.cloud_off_rounded,
               size: 56,
               color: AppColors.textMuted,

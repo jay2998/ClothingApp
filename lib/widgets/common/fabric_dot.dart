@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
-import '../../core/constants/app_colors.dart';
-import '../../core/constants/app_spacing.dart';
-import '../../core/constants/app_typography.dart';
+import '../../core/theme/app_colors.dart';
+import '../../core/theme/app_spacing.dart';
+import '../../core/theme/app_text_styles.dart';
 
 /// A small circular colour swatch. The selected swatch carries an ink ring and
 /// a tick; unselected swatches get a quiet hairline.
@@ -11,30 +11,8 @@ class FabricDot extends StatelessWidget {
   /// Presentation only — the name itself always comes from the model. Anything
   /// unrecognised falls back to a neutral from the palette.
   static Color swatchFor(String name) {
-    const swatches = <String, Color>{
-      'black': Color(0xFF16221C),
-      'jet black': Color(0xFF16221C),
-      'white': Color(0xFFFBF8F2),
-      'ivory': Color(0xFFF7F3EA),
-      'cream': Color(0xFFEFE6D2),
-      'beige': Color(0xFFE3D5BE),
-      'navy': Color(0xFF1B2A44),
-      'blue': Color(0xFF3A5F8A),
-      'grey': Color(0xFF8A8A8A),
-      'gray': Color(0xFF8A8A8A),
-      'charcoal': Color(0xFF3A3A3A),
-      'brown': Color(0xFF6B4A2F),
-      'tan': Color(0xFFC8A97E),
-      'camel': Color(0xFFB98D5E),
-      'khaki': Color(0xFFBDB08A),
-      'olive': Color(0xFF6B6B3D),
-      'green': Color(0xFF2F5D3A),
-      'red': Color(0xFF9E2B25),
-      'burgundy': Color(0xFF5C1A24),
-      'pink': Color(0xFFE8C4C4),
-      'rose': Color(0xFFEFD9D0),
-    };
-    return swatches[name.trim().toLowerCase()] ?? AppColors.lineStrong;
+    return AppColors.fabricSwatches[name.trim().toLowerCase()] ??
+        AppColors.lineStrong;
   }
 
   /// The swatch colour.
@@ -48,6 +26,11 @@ class FabricDot extends StatelessWidget {
 
   final double size;
   final double ringWidth;
+
+  /// Whether the selected swatch centres a tick. On the tiny card swatches the
+  /// tick would crowd the dot, so callers there turn it off and let the ink
+  /// ring alone mark the selection.
+  final bool showCheck;
 
   /// How many lines the caption may take. One keeps the compact swatch rows on
   /// cards; two gives longer colour names such as "Deep Teal" room to break
@@ -65,6 +48,7 @@ class FabricDot extends StatelessWidget {
     this.label,
     this.size = 32,
     this.ringWidth = 2,
+    this.showCheck = true,
     this.labelMaxLines = 1,
     this.labelWidth = 0,
   });
@@ -80,13 +64,13 @@ class FabricDot extends StatelessWidget {
         color: color,
         shape: BoxShape.circle,
         border: Border.all(
-          color: isSelected ? AppColors.ink : AppColors.line,
+          color: isSelected ? AppColors.link : AppColors.line,
           width: isSelected ? ringWidth : 1,
         ),
       ),
       alignment: Alignment.center,
-      child: isSelected
-          ? const Icon(Icons.check_rounded, size: 15, color: AppColors.paper)
+      child: isSelected && showCheck
+          ? Icon(Icons.check_rounded, size: 15, color: AppColors.textLight)
           : null,
     );
 
@@ -117,10 +101,10 @@ class FabricDot extends StatelessWidget {
                 textAlign: TextAlign.center,
                 maxLines: labelMaxLines,
                 overflow: TextOverflow.ellipsis,
-                style: AppTypography.caption.copyWith(
+                style: AppTextStyles.caption.copyWith(
                   fontSize: 10,
                   height: 1.25,
-                  color: isSelected ? AppColors.ink : AppColors.textMuted,
+                  color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
                 ),
               ),
             ),

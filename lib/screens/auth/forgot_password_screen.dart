@@ -8,7 +8,7 @@ import '../../core/constants/app_typography.dart';
 import '../../core/utils/validators.dart';
 import '../../providers/auth_provider.dart';
 import '../../widgets/common/arch_image.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/paper_card.dart';
 import '../../widgets/common/custom_button.dart';
 import '../../widgets/common/custom_text_field.dart';
 import '../../widgets/common/almino_app_bar.dart';
@@ -63,12 +63,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: const AlminaAppBar(
-        showLogo: false,
-        showBackButton: true,
-        showWishlistBadge: false,
-        showCartBadge: false,
-      ),
+      appBar: const AlminaAppBar(showLogo: false, showBackButton: true),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),
@@ -99,7 +94,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   /// Arch-cropped collection image that heads the form.
   Widget _buildHeaderImage() {
     return ArchImage(
-      imageUrl: AppAssets.fallbackHeroImage,
+      imageUrl: AppAssets.heroBanner,
       width: double.infinity,
       height: 190,
       semanticLabel: 'The Almina Clothing collection',
@@ -129,7 +124,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
           if (auth.errorMessage != null) ...[
             Container(
-              padding: const EdgeInsets.all(12),
+              padding: const EdgeInsets.all(AppSpacing.sm),
               decoration: BoxDecoration(
                 color: AppColors.errorBg,
                 borderRadius: BorderRadius.circular(10),
@@ -150,7 +145,7 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             label: 'Email Address',
             hintText: 'name@example.com',
             keyboardType: TextInputType.emailAddress,
-            prefixIcon: const Icon(
+            prefixIcon: Icon(
               Icons.email_outlined,
               size: 20,
               color: AppColors.textMuted,
@@ -178,23 +173,23 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         Container(
           height: 70,
           width: 70,
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             color: AppColors.successBg,
             shape: BoxShape.circle,
           ),
-          child: const Icon(
+          child: Icon(
             Icons.mark_email_read_outlined,
             size: 36,
             color: AppColors.success,
           ),
         ),
-        const SizedBox(height: 24),
+        const SizedBox(height: AppSpacing.lg),
         Text(
           'Check Your Email',
           style: AppTypography.displayMedium,
           textAlign: TextAlign.center,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpacing.sm),
         Text(
           'We have dispatched a password recovery email to ${_emailController.text}. Please follow the instructions to secure your account.',
           style: AppTypography.bodyMedium,

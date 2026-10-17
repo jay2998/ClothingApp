@@ -6,15 +6,17 @@ class ClothingData {
 
   static const List<String> availableSizes = ['XS', 'S', 'M', 'L', 'XL', 'XXL'];
 
+  /// The clothing categories the shop filters by.
+  ///
+  /// The backend's `/categories` still serves the original fragrance taxonomy
+  /// (Amber & Vanilla, Floral, …), so the shop draws its filter row from this
+  /// local clothing set instead.
   static final List<CategoryModel> categories = [
-    CategoryModel(id: 'all', name: 'All Products', slug: 'all', icon: 'grid_view'),
-    CategoryModel(id: 'men', name: 'Men', slug: 'men', icon: 'man'),
-    CategoryModel(id: 'women', name: 'Women', slug: 'women', icon: 'woman'),
-    CategoryModel(id: 'kids', name: 'Kids', slug: 'kids', icon: 'child_care'),
-    CategoryModel(id: 'outerwear', name: 'Outerwear', slug: 'outerwear', icon: 'dry_cleaning'),
-    CategoryModel(id: 'shirts', name: 'Shirts & Tops', slug: 'shirts', icon: 'checkroom'),
-    CategoryModel(id: 'bottoms', name: 'Bottoms', slug: 'bottoms', icon: 'accessibility_new'),
     CategoryModel(id: 'dresses', name: 'Dresses', slug: 'dresses', icon: 'woman_2'),
+    CategoryModel(id: 'tops', name: 'Tops', slug: 'tops', icon: 'checkroom'),
+    CategoryModel(id: 'co-ords', name: 'Co-ords', slug: 'co-ords', icon: 'styler'),
+    CategoryModel(id: 'outerwear', name: 'Outerwear', slug: 'outerwear', icon: 'dry_cleaning'),
+    CategoryModel(id: 'accessories', name: 'Accessories', slug: 'accessories', icon: 'watch'),
   ];
 
   static final List<ProductModel> mockProducts = [

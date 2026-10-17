@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+
 import '../../core/constants/app_colors.dart';
 import '../../core/constants/app_motion.dart';
 import '../../core/constants/app_radius.dart';
 import '../../core/constants/app_spacing.dart';
 import '../../core/constants/app_typography.dart';
+import '../../core/navigation/app_page_route.dart';
 import '../../models/product_model.dart';
 import '../../providers/wishlist_provider.dart';
 import '../../providers/cart_provider.dart';
@@ -12,11 +14,13 @@ import '../../providers/product_provider.dart';
 import '../../widgets/product/product_card.dart';
 import '../../widgets/product/product_card_skeleton.dart';
 import '../../widgets/common/almino_app_bar.dart';
-import '../../widgets/common/atelier_empty_state.dart';
+import '../../widgets/common/empty_state.dart';
+import '../../widgets/common/empty_illustrations.dart';
 import '../../widgets/common/trending_carousel.dart';
 import '../../widgets/common/nav_bar_clearance.dart';
 import '../../widgets/common/offline_banner.dart';
 import '../../widgets/common/staggered_cell.dart';
+import '../../widgets/common/app_refresh_indicator.dart';
 import '../../widgets/navigation/app_drawer.dart';
 import '../shop/product_detail_screen.dart';
 
@@ -48,16 +52,14 @@ class WishlistScreen extends StatelessWidget {
     // record of being unable to reach the backend.
     final isOffline = products.errorMessage != null && !products.isLoading;
 
-    return Scaffold(
-      key: scaffoldKey,
-      // Linen, like the shop and home tabs, so the grid does not sit on a
-      // brighter sheet than the rest of the app.
+    return ScrollUnderScaffold(
+      scaffoldKey: scaffoldKey,
       backgroundColor: AppColors.linen,
       drawer: AppDrawer(onNavigateTab: onNavigateTab),
-      appBar: AlminaAppBar(
+      appBar: (scrollUnder) => AlminaAppBar(
         showLogo: true,
         showDrawerButton: true,
-        onNavigateTab: onNavigateTab,
+        scrollUnder: scrollUnder,
       ),
       body: Column(
         children: [
@@ -67,7 +69,7 @@ class WishlistScreen extends StatelessWidget {
             onRetry: products.loadProducts,
           ),
           Expanded(
-            child: RefreshIndicator(
+            child: AppRefreshIndicator(
               color: AppColors.terracotta,
               backgroundColor: AppColors.linen,
               onRefresh: () => wishlist.fetchWishlist(),
@@ -84,28 +86,23 @@ class WishlistScreen extends StatelessWidget {
                       ],
                     )
                   : items.isEmpty
-                      ? _buildEmptyState(context)
-                      : CustomScrollView(
-                          physics: const AlwaysScrollableScrollPhysics(),
-                          slivers: [
-                            SliverToBoxAdapter(
-                              child: _buildHeader(context, items.length),
-                            ),
-                            _buildGrid(
-                              context,
-                              childCount: items.length,
-                              itemBuilder: (context, index) {
-                                final product = items[index];
-                                return _buildCell(
-                                  context,
-                                  product,
-                                  wishlist,
-                                  cart,
-                                );
-                              },
-                            ),
-                          ],
+                  ? _buildEmptyState(context)
+                  : CustomScrollView(
+                      physics: const AlwaysScrollableScrollPhysics(),
+                      slivers: [
+                        SliverToBoxAdapter(
+                          child: _buildHeader(context, items.length),
                         ),
+                        _buildGrid(
+                          context,
+                          childCount: items.length,
+                          itemBuilder: (context, index) {
+                            final product = items[index];
+                            return _buildCell(context, product, wishlist, cart);
+                          },
+                        ),
+                      ],
+                    ),
             ),
           ),
         ],
@@ -179,10 +176,8 @@ class WishlistScreen extends StatelessWidget {
           mainAxisSpacing: 18,
         ),
         itemCount: childCount,
-        itemBuilder: (context, index) => StaggeredCell(
-          index: index,
-          child: itemBuilder(context, index),
-        ),
+        itemBuilder: (context, index) =>
+            StaggeredCell(index: index, child: itemBuilder(context, index)),
       ),
     );
   }
@@ -202,7 +197,7 @@ class WishlistScreen extends StatelessWidget {
             onTap: () {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => ProductDetailScreen(product: product),
                 ),
               );
@@ -218,18 +213,45 @@ class WishlistScreen extends StatelessWidget {
                 ? null
                 : () async {
                     final moved = await wishlist.moveToBag(product, cart);
-                    if (context.mounted && moved) {
-                      ScaffoldMessenger.of(context).showSnackBar(
+                    if (!context.mounted) return;
+                    final messenger = ScaffoldMessenger.of(context);
+                    if (!moved) {
+                      // The server refused the move, so the product is still
+                      // in the wishlist — say so rather than let a tap on a
+                      // button that did nothing read as a success.
+                      messenger.showSnackBar(
                         SnackBar(
-                          content: Text('${product.title} moved to bag'),
-                          action: SnackBarAction(
-                            label: 'VIEW BAG',
-                            textColor: AppColors.terracotta,
-                            onPressed: () => onNavigateTab?.call(3),
+                          content: Text(
+                            cart.errorMessage ?? 'Could not move to bag',
+                            style: const TextStyle(
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          backgroundColor: AppColors.error,
+                          behavior: SnackBarBehavior.floating,
+                          shape: RoundedRectangleBorder(
+                            borderRadius: AppRadius.pillRadius,
+                          ),
+                          duration: const Duration(seconds: 2),
+                          margin: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 12,
                           ),
                         ),
                       );
+                      return;
                     }
+                    messenger.showSnackBar(
+                      SnackBar(
+                        content: Text('${product.title} moved to bag'),
+                        action: SnackBarAction(
+                          label: 'VIEW BAG',
+                          textColor: AppColors.terracotta,
+                          onPressed: () => onNavigateTab?.call(3),
+                        ),
+                      ),
+                    );
                   },
             style: OutlinedButton.styleFrom(
               padding: EdgeInsets.zero,
@@ -263,31 +285,42 @@ class WishlistScreen extends StatelessWidget {
   // ---------------------------------------------------------------------------
 
   Widget _buildEmptyState(BuildContext context) {
+    final nav = onNavigateTab;
     return CustomScrollView(
       physics: const AlwaysScrollableScrollPhysics(),
       slivers: [
         SliverFillRemaining(
           hasScrollBody: false,
-          child: AtelierEmptyState(
+          child: EmptyState(
+            illustration: const HeartHangerEmpty(size: 120),
             title: 'Your wishlist is empty',
             message: 'Tap the heart on any piece to save it here for later.',
             actionLabel: 'Browse the collection',
             onAction: onNavigateToShop,
+            secondaryLabel: nav == null ? null : 'View your bag',
+            onSecondary: nav == null ? null : () => nav(3),
           ),
         ),
         SliverToBoxAdapter(
           child: TrendingCarousel(
+            title: 'Recently viewed',
             onOpen: (product) {
               Navigator.push(
                 context,
-                MaterialPageRoute(
+                AppPageRoute(
                   builder: (_) => ProductDetailScreen(product: product),
                 ),
               );
             },
           ),
         ),
+        // Keeps the carousel clear of the floating nav bar.
+        SliverToBoxAdapter(
+          child: SizedBox(height: NavBarClearance.of(context)),
+        ),
       ],
     );
   }
 }
+
+

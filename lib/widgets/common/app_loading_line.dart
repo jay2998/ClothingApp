@@ -8,13 +8,13 @@ import '../../core/constants/app_motion.dart';
 class AppLoadingLine extends StatefulWidget {
   final double width;
   final double height;
-  final Color color;
+  final Color? color;
 
   const AppLoadingLine({
     super.key,
     this.width = double.infinity,
     this.height = 2,
-    this.color = AppColors.accentGold,
+    this.color,
   });
 
   @override
@@ -51,7 +51,7 @@ class _AppLoadingLineState extends State<AppLoadingLine>
                 widthFactor: 0.45,
                 child: DecoratedBox(
                   decoration: BoxDecoration(
-                    color: widget.color,
+                    color: widget.color ?? AppColors.accentGold,
                     borderRadius: BorderRadius.circular(widget.height),
                   ),
                 ),

@@ -4,24 +4,24 @@ import '../../core/constants/app_typography.dart';
 
 class LuxuryBadge extends StatelessWidget {
   final String label;
-  final Color backgroundColor;
-  final Color textColor;
+  final Color? backgroundColor;
+  final Color? textColor;
   final bool isSmall;
   final bool isSale;
 
   const LuxuryBadge({
     super.key,
     required this.label,
-    this.backgroundColor = AppColors.accentGoldLight,
-    this.textColor = AppColors.ink,
+    this.backgroundColor,
+    this.textColor,
     this.isSmall = false,
     this.isSale = false,
   });
 
   @override
   Widget build(BuildContext context) {
-    final bg = isSale ? AppColors.errorBg : backgroundColor;
-    final fg = isSale ? AppColors.error : textColor;
+    final bg = isSale ? AppColors.errorBg : (backgroundColor ?? AppColors.accentGoldLight);
+    final fg = isSale ? AppColors.error : (textColor ?? AppColors.textPrimary);
 
     return Container(
       padding: EdgeInsets.symmetric(
