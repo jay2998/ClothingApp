@@ -27,7 +27,7 @@ class ProfileInfoScreen extends StatelessWidget {
     return Scaffold(
       backgroundColor: AppColors.linen,
       appBar: AlminaAppBar(
-        showLogo: false,
+        showLogo: true,
         showBackButton: true,
         titleText: title,
       ),

@@ -909,8 +909,8 @@ class _CheckoutScreenState extends State<CheckoutScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: const AlminaAppBar(
-        showLogo: false,
+appBar: const AlminaAppBar(
+        showLogo: true,
         showBackButton: true,
         titleText: 'Checkout',
       ),

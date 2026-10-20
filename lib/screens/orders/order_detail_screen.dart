@@ -81,7 +81,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     if (order == null) {
       return Scaffold(
         backgroundColor: AppColors.linen,
-        appBar: const AlminaAppBar(showLogo: false, showBackButton: true),
+appBar: const AlminaAppBar(showLogo: true, showBackButton: true),
         body: const Center(child: Text('Order not found.')),
       );
     }
@@ -91,8 +91,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: AlminaAppBar(
-        showLogo: false,
+appBar: AlminaAppBar(
+        showLogo: true,
         showBackButton: true,
         titleText: 'Order #${order.id}',
       ),

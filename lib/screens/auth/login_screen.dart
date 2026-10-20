@@ -76,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: const AlminaAppBar(showLogo: false, showBackButton: true),
+      appBar: const AlminaAppBar(showLogo: true, showBackButton: true),
       body: SafeArea(
         child: SingleChildScrollView(
           physics: const AlwaysScrollableScrollPhysics(),

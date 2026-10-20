@@ -70,7 +70,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     return Scaffold(
       backgroundColor: AppColors.linen,
       appBar: const AlminaAppBar(
-        showLogo: false,
+        showLogo: true,
         showBackButton: true,
         titleText: 'Edit profile',
       ),

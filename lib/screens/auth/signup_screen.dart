@@ -141,8 +141,8 @@ class _SignupScreenState extends State<SignupScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: AlminaAppBar(
-        showLogo: false,
+appBar: AlminaAppBar(
+        showLogo: true,
         showBackButton: true,
         onBack: () {
           if (_isVerificationRequested) {

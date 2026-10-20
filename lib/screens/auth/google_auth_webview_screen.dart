@@ -123,7 +123,7 @@ class _GoogleAuthWebViewScreenState extends State<GoogleAuthWebViewScreen> {
     return Scaffold(
       backgroundColor: AppColors.linen,
       appBar: const AlminaAppBar(
-        showLogo: false,
+        showLogo: true,
         showBackButton: true,
         titleText: 'Google Sign-In',
         leadingIcon: Icons.close_rounded,

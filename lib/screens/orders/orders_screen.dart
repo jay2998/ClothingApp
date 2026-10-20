@@ -56,11 +56,11 @@ class OrdersScreen extends StatelessWidget {
     if (!auth.isAuthenticated) {
       return Scaffold(
         backgroundColor: AppColors.surface,
-        appBar: const AlminaAppBar(
-          showLogo: false,
-          showBackButton: true,
-          titleText: 'My Orders',
-        ),
+appBar: const AlminaAppBar(
+        showLogo: true,
+        showBackButton: true,
+        titleText: 'My Orders',
+      ),
         body: EmptyState(
           illustration: const FoldedGarmentEmpty(),
           title: 'Sign in to view orders',
@@ -80,8 +80,8 @@ class OrdersScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.surface,
-      appBar: const AlminaAppBar(
-        showLogo: false,
+appBar: const AlminaAppBar(
+        showLogo: true,
         showBackButton: true,
         titleText: 'My Orders',
       ),

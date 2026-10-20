@@ -36,8 +36,8 @@ class AboutScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: const AlminaAppBar(
-        showLogo: false,
+appBar: const AlminaAppBar(
+        showLogo: true,
         showBackButton: true,
         titleText: 'Our Story',
       ),

@@ -115,8 +115,8 @@ class _ContactScreenState extends State<ContactScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.linen,
-      appBar: const AlminaAppBar(
-        showLogo: false,
+appBar: const AlminaAppBar(
+        showLogo: true,
         showBackButton: true,
         titleText: 'Contact Us',
       ),
