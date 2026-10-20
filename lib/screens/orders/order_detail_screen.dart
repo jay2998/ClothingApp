@@ -11,6 +11,8 @@ import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../models/order_model.dart';
 import '../../providers/order_provider.dart';
+import '../../providers/cart_provider.dart';
+import '../../widgets/common/app_button.dart';
 import '../../widgets/common/almino_app_bar.dart';
 import '../../widgets/common/stitch_divider.dart';
 import '../../widgets/common/app_loading_line.dart';
@@ -404,6 +406,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   ],
                 ),
               ),
+              const SizedBox(height: AppSpacing.lg),
+
+              // Reorder button — re-adds every item to the bag at once.
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: PrimaryButton(
+                  text: 'Reorder',
+                  isExpanded: false,
+                  onPressed: isCancelled || order.items.isEmpty
+                      ? null
+                      : () => _reorderAll(context, order),
+                ),
+              ),
               const SizedBox(height: 30),
             ],
           ),
@@ -430,6 +446,73 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ],
       ),
     );
+  }
+
+  /// Re-adds every item from this order to the bag.
+  Future<void> _reorderAll(BuildContext context, OrderModel order) async {
+    final cart = Provider.of<CartProvider>(context, listen: false);
+    final messenger = ScaffoldMessenger.of(context);
+
+    int added = 0;
+    for (final item in order.items) {
+      final success = await cart.addToCart(
+        item.productId,
+        quantity: item.quantity,
+        size: item.selectedSize,
+        color: item.selectedColor,
+        image: item.image,
+        title: item.title,
+        price: item.price,
+      );
+      if (success) added++;
+    }
+
+    if (!context.mounted) return;
+
+    if (added == order.items.length) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('All ${order.items.length} items added to bag'),
+          action: SnackBarAction(
+            label: 'VIEW BAG',
+            textColor: AppColors.terracotta,
+            onPressed: () => Navigator.of(context).popUntil(
+              (route) => route.settings.name == '/main',
+            ),
+          ),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.pillRadius,
+          ),
+        ),
+      );
+    } else if (added > 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('$added of ${order.items.length} items added to bag'),
+          backgroundColor: AppColors.warning,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.pillRadius,
+          ),
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(cart.errorMessage ?? 'Could not add items to bag'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.pillRadius,
+          ),
+        ),
+      );
+    }
   }
 }
 

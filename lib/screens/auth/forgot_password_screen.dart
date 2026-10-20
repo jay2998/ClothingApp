@@ -160,6 +160,28 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
             onPressed: _handleReset,
             isLoading: auth.isLoading,
           ),
+          const SizedBox(height: AppSpacing.md),
+          Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Text(
+                "Remember your password? ",
+                style: AppTypography.bodySmall.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+              GestureDetector(
+                onTap: () => Navigator.pop(context),
+                child: Text(
+                  'Sign in',
+                  style: AppTypography.bodySmall.copyWith(
+                    color: AppColors.terracotta,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
         ],
       ),
     );
