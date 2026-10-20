@@ -30,21 +30,47 @@ class CartItemTile extends StatelessWidget {
   final CartItemModel item;
   final ValueChanged<int> onQuantityChanged;
   final VoidCallback onRemove;
+  final VoidCallback onSaveForLater;
 
   const CartItemTile({
     super.key,
     required this.item,
     required this.onQuantityChanged,
     required this.onRemove,
+    required this.onSaveForLater,
   });
 
   @override
   Widget build(BuildContext context) {
     return Dismissible(
       key: ValueKey<String>('cart-item-${item.id}'),
-      direction: DismissDirection.endToStart,
-      onDismissed: (_) => onRemove(),
+      onDismissed: (direction) {
+        if (direction == DismissDirection.startToEnd) {
+          onSaveForLater();
+        } else {
+          onRemove();
+        }
+      },
       background: Container(
+        alignment: Alignment.centerLeft,
+        padding: const EdgeInsets.only(left: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.surfaceAlt,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.start,
+          children: [
+            Icon(Icons.bookmark_add_outlined, color: AppColors.textPrimary, size: 20),
+            const SizedBox(width: AppSpacing.xs),
+            Text(
+              'Save for later',
+              style: AppTypography.buttonSmall.copyWith(color: AppColors.textPrimary),
+            ),
+          ],
+        ),
+      ),
+      secondaryBackground: Container(
         alignment: Alignment.centerRight,
         padding: const EdgeInsets.only(right: AppSpacing.lg),
         decoration: BoxDecoration(

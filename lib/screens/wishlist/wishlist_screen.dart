@@ -119,27 +119,118 @@ class WishlistScreen extends StatelessWidget {
         AppSpacing.md,
         0,
       ),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.end,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Expanded(
-            child: Text(
-              'Wishlist',
-              style: AppTypography.titleLarge,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-            ),
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              Expanded(
+                child: Text(
+                  'Wishlist',
+                  style: AppTypography.titleLarge,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              const SizedBox(width: AppSpacing.xs),
+              Text(
+                count == 1 ? '1 item' : '$count items',
+                style: AppTypography.caption.copyWith(
+                  color: AppColors.textSecondary,
+                ),
+              ),
+            ],
           ),
-          const SizedBox(width: AppSpacing.xs),
-          Text(
-            count == 1 ? '1 item' : '$count items',
-            style: AppTypography.caption.copyWith(
-              color: AppColors.textSecondary,
+          if (count > 0) ...[
+            const SizedBox(height: AppSpacing.xs),
+            SizedBox(
+              width: double.infinity,
+              height: 36,
+              child: OutlinedButton(
+                onPressed: () => _moveAllToBag(context),
+                style: OutlinedButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  side: BorderSide(
+                    color: AppColors.borderStrong,
+                  ),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(AppRadius.pill),
+                  ),
+                  textStyle: AppTypography.buttonSmall.copyWith(fontSize: 12),
+                ),
+                child: Text(
+                  'Move all to bag',
+                  style: AppTypography.buttonSmall.copyWith(
+                    fontSize: 12,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );
+  }
+
+  /// Moves every wishlisted item into the bag in one go.
+  Future<void> _moveAllToBag(BuildContext context) async {
+    final wishlist = Provider.of<WishlistProvider>(context, listen: false);
+    final cart = Provider.of<CartProvider>(context, listen: false);
+    final items = wishlist.wishlistItems;
+
+    final messenger = ScaffoldMessenger.of(context);
+    int moved = 0;
+    for (final product in items) {
+      final success = await wishlist.moveToBag(product, cart);
+      if (success) moved++;
+    }
+
+    if (!context.mounted) return;
+
+    if (moved == items.length) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('All ${items.length} items moved to bag'),
+          action: SnackBarAction(
+            label: 'VIEW BAG',
+            textColor: AppColors.terracotta,
+            onPressed: () => onNavigateTab?.call(3),
+          ),
+          backgroundColor: AppColors.success,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.pillRadius,
+          ),
+        ),
+      );
+    } else if (moved > 0) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text('$moved of ${items.length} items moved to bag'),
+          backgroundColor: AppColors.warning,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.pillRadius,
+          ),
+        ),
+      );
+    } else {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(cart.errorMessage ?? 'Could not move items to bag'),
+          backgroundColor: AppColors.error,
+          behavior: SnackBarBehavior.floating,
+          margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: AppRadius.pillRadius,
+          ),
+        ),
+      );
+    }
   }
 
   // ---------------------------------------------------------------------------

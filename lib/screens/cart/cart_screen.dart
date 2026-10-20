@@ -7,8 +7,10 @@ import '../../core/constants/app_typography.dart';
 import '../../core/utils/currency_formatter.dart';
 import '../../core/navigation/app_page_route.dart';
 import '../../models/cart_model.dart';
+import '../../models/product_model.dart';
 import '../../providers/cart_provider.dart';
 import '../../providers/product_provider.dart';
+import '../../providers/wishlist_provider.dart';
 import '../../widgets/cart/cart_item_tile.dart';
 import '../../widgets/cart/free_shipping_copy.dart';
 import '../../widgets/cart/free_shipping_progress.dart';
@@ -120,6 +122,62 @@ class _CartScreenState extends State<CartScreen> {
       );
   }
 
+  /// Swipes the line out of the bag and into the wishlist, with undo.
+  void _handleSaveForLater(CartItemModel item) {
+    final cart = Provider.of<CartProvider>(context, listen: false);
+    final wishlist = Provider.of<WishlistProvider>(context, listen: false);
+
+    cart.removeItem(item.id);
+
+    wishlist.toggleWishlist(
+      ProductModel(
+        id: item.productId,
+        slug: item.slug ?? '',
+        title: item.title,
+        price: item.price,
+        image: item.image,
+        sizes: item.selectedSize != null ? [item.selectedSize!] : [],
+        colors: item.selectedColor != null ? [item.selectedColor!] : [],
+        stockQuantity: item.maxStock,
+      ),
+    );
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text('${item.title} saved for later'),
+          action: SnackBarAction(
+            label: 'Undo',
+            textColor: AppColors.accentGold,
+            onPressed: () {
+              wishlist.toggleWishlist(
+                ProductModel(
+                  id: item.productId,
+                  slug: item.slug ?? '',
+                  title: item.title,
+                  price: item.price,
+                  image: item.image,
+                  sizes: item.selectedSize != null ? [item.selectedSize!] : [],
+                  colors: item.selectedColor != null ? [item.selectedColor!] : [],
+                  stockQuantity: item.maxStock,
+                ),
+              );
+              cart.addToCart(
+                item.productId,
+                quantity: item.quantity,
+                size: item.selectedSize,
+                color: item.selectedColor,
+                image: item.image,
+                title: item.title,
+                price: item.price,
+              );
+            },
+          ),
+        ),
+      );
+  }
+
   @override
   Widget build(BuildContext context) {
     final cart = Provider.of<CartProvider>(context);
@@ -188,6 +246,7 @@ class _CartScreenState extends State<CartScreen> {
                                 onQuantityChanged: (q) =>
                                     cart.updateQuantity(item.id, q),
                                 onRemove: () => _handleRemove(item),
+                                onSaveForLater: () => _handleSaveForLater(item),
                               );
                             },
                           ),

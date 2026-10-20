@@ -301,24 +301,56 @@ class _SearchScreenState extends State<SearchScreen> {
   }
 
   Widget _buildRecentRow(BuildContext context, String term) {
-    return ListTile(
-      onTap: () => _fill(term),
-      minLeadingWidth: 0,
-      leading: Icon(
-        Icons.history_rounded,
-        size: 20,
-        color: AppColors.textMuted,
+    return Dismissible(
+      key: ValueKey<String>('recent-$term'),
+      direction: DismissDirection.endToStart,
+      onDismissed: (_) {
+        setState(() => _recent.remove(term));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Removed "$term" from recent searches'),
+            duration: const Duration(seconds: 2),
+            behavior: SnackBarBehavior.floating,
+            margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            shape: RoundedRectangleBorder(
+              borderRadius: AppRadius.pillRadius,
+            ),
+          ),
+        );
+      },
+      background: Container(
+        alignment: Alignment.centerRight,
+        padding: const EdgeInsets.only(right: AppSpacing.lg),
+        decoration: BoxDecoration(
+          color: AppColors.errorBg,
+          borderRadius: BorderRadius.circular(AppRadius.md),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.end,
+          children: [
+            Icon(Icons.delete_outline, color: AppColors.error, size: 20),
+          ],
+        ),
       ),
-      title: Text(
-        term,
-        style: AppTypography.bodyMedium,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-      ),
-      trailing: Icon(
-        Icons.north_west_rounded,
-        size: 16,
-        color: AppColors.textMuted,
+      child: ListTile(
+        onTap: () => _fill(term),
+        minLeadingWidth: 0,
+        leading: Icon(
+          Icons.history_rounded,
+          size: 20,
+          color: AppColors.textMuted,
+        ),
+        title: Text(
+          term,
+          style: AppTypography.bodyMedium,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+        ),
+        trailing: Icon(
+          Icons.north_west_rounded,
+          size: 16,
+          color: AppColors.textMuted,
+        ),
       ),
     );
   }
