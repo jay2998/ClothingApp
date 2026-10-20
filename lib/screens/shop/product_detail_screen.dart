@@ -4,7 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
-import 'package:share_plus/share_plus.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
@@ -362,10 +362,11 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
   /// platform share sheet.
   Future<void> _shareProduct() async {
     final link = 'https://alminaclothing.com/products/${_product.slug}';
-    await Share.share(
-      '${_product.title}\n${CurrencyFormatter.format(_product.price)}\n$link',
-      subject: _product.title,
-    );
+    final message = '${_product.title}\n${CurrencyFormatter.format(_product.price)}\n$link';
+    final url = 'https://api.whatsapp.com/send?text=${Uri.encodeComponent(message)}';
+    if (await canLaunchUrl(Uri.parse(url))) {
+      await launchUrl(Uri.parse(url), mode: LaunchMode.externalApplication);
+    }
   }
 
   /// Opens the bag as a pushed route. Tab switching isn't reachable from here,
