@@ -56,9 +56,6 @@ const double _itemSize = 48;
 /// Horizontal padding inside the active pill.
 const double _activePad = 12;
 
-/// Gap between the active tab's icon and its label.
-const double _gap = 8;
-
 /// Blur radius of the container's `BackdropFilter`.
 const double _blurSigma = 24;
 
@@ -415,10 +412,6 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _NavIcon(isActive: isActive, tab: tab, badgeCount: badgeCount),
-                // Only the active tab carries its label; the pill behind it
-                // supplies the background, and the label arrives a beat after
-                // the pill starts moving.
-                if (isActive) _NavLabel(text: tab.label),
               ],
             ),
           ),
@@ -540,83 +533,6 @@ class _NavIconState extends State<_NavIcon>
             // empty bag shows no badge at all.
             if (widget.badgeCount > 0) _NavBadge(count: widget.badgeCount),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-/// The active tab's label, arriving a beat after the pill has set off toward
-/// it: it fades up and slides the gap open from the icon's side.
-///
-/// The label always occupies its full laid-out width, so the pill is measured
-/// against the same box whether or not the fade has played.
-class _NavLabel extends StatefulWidget {
-  final String text;
-
-  const _NavLabel({required this.text});
-
-  @override
-  State<_NavLabel> createState() => _NavLabelState();
-}
-
-class _NavLabelState extends State<_NavLabel>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller = AnimationController(
-    vsync: this,
-    duration: const Duration(milliseconds: 260),
-  );
-
-  /// Set once the reveal has been considered, so a later dependency change
-  /// never restarts it.
-  bool _started = false;
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_started) return;
-    _started = true;
-    if (!AppMotion.isReduced(context)) _controller.forward();
-  }
-
-  @override
-  void didUpdateWidget(_NavLabel oldWidget) {
-    super.didUpdateWidget(oldWidget);
-    // Replay on every new tab, so a label crossing the bar is acknowledged.
-    if (widget.text != oldWidget.text && !AppMotion.isReduced(context)) {
-      _controller.forward(from: 0);
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final enter = CurvedAnimation(
-      parent: _controller,
-      curve: AppMotion.enterDecelerate,
-    );
-
-    return FadeTransition(
-      opacity: enter,
-      child: AnimatedBuilder(
-        animation: enter,
-        builder: (context, child) => Transform.translate(
-          offset: Offset(-8 * (1 - enter.value), 0),
-          child: child,
-        ),
-        child: Padding(
-          padding: const EdgeInsets.only(left: _gap),
-          child: Text(
-            widget.text,
-            maxLines: 1,
-            softWrap: false,
-            style: AppTextStyles.navLabel,
-          ),
         ),
       ),
     );
