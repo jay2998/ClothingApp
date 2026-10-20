@@ -332,7 +332,11 @@ class _HomeScreenState extends State<HomeScreen> {
                   child: AnimatedContainer(
                     duration: AppMotion.base,
                     curve: AppMotion.enter,
-                    child: AppLogo(width: 104 - 16 * t, showTagline: false),
+                    child: AppLogo(
+                      width: 104 - 16 * t,
+                      showTagline: false,
+                      alignment: Alignment.center,
+                    ),
                   ),
                 ),
               ),
