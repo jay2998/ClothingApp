@@ -356,7 +356,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     ),
 
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      mainAxisAlignment: MainAxisAlignment.center,
                       children: [
                         for (final tab in _tabs)
                           _buildNavItem(

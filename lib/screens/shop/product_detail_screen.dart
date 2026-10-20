@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:cached_network_image/cached_network_image.dart';
 import 'package:provider/provider.dart';
+import 'package:share_plus/share_plus.dart';
 
 import '../../core/api/api_client.dart';
 import '../../core/api/api_endpoints.dart';
@@ -355,6 +356,16 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
         ),
       );
     }
+  }
+
+  /// Shares the product — name, price and a link to the piece — through the
+  /// platform share sheet.
+  Future<void> _shareProduct() async {
+    final link = 'https://alminaclothing.com/products/${_product.slug}';
+    await Share.share(
+      '${_product.title}\n${CurrencyFormatter.format(_product.price)}\n$link',
+      subject: _product.title,
+    );
   }
 
   /// Opens the bag as a pushed route. Tab switching isn't reachable from here,
@@ -836,6 +847,12 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                             ? 'Remove from wishlist'
                             : 'Add to wishlist',
                         onTap: onToggleWishlist,
+                      ),
+                      _ImageOverlayButton(
+                        icon: Icons.share_rounded,
+                        iconColor: AppColors.textPrimary,
+                        semanticLabel: 'Share',
+                        onTap: _shareProduct,
                       ),
                     ],
                   ),
