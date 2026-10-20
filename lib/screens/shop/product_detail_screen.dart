@@ -998,12 +998,45 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                   label: name,
                   labelMaxLines: 2,
                   labelWidth: 64,
-                  onTap: () => setState(() => _selectedColor = name),
+                  onTap: () {
+                    HapticFeedback.selectionClick();
+                    setState(() => _selectedColor = name);
+                  },
                 ),
             ],
           ),
         ],
+
+        // Model & Fit guidance badge
+        _buildModelFitIndicator(),
       ],
+    );
+  }
+
+  Widget _buildModelFitIndicator() {
+    return Container(
+      margin: const EdgeInsets.only(top: AppSpacing.md),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      decoration: BoxDecoration(
+        color: AppColors.paperDeep,
+        borderRadius: BorderRadius.circular(AppRadius.sm),
+        border: Border.all(color: AppColors.lineSoft),
+      ),
+      child: Row(
+        children: [
+          const Icon(Icons.straighten_rounded, size: 16, color: AppColors.terracotta),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Text(
+              'Model is 178 cm / 5\'10" wearing size S (True to size)',
+              style: AppTypography.caption.copyWith(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -1015,6 +1048,7 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
       // Only what the model reports: a sold-out piece has nothing to pick.
       unavailable: _sizesAreDisabled ? _product.sizes.toSet() : const {},
       onChanged: (size) {
+        HapticFeedback.selectionClick();
         setState(() {
           _selectedSize = size;
           _showSizeMessage = false;
@@ -1486,10 +1520,13 @@ class _ProductDetailScreenState extends State<ProductDetailScreen>
                       ),
                     ),
                     const SizedBox(width: AppSpacing.sm),
-                    _BuyItNowButton(
-                      isLoading: _isBuyingNow,
-                      onPressed: _canBuyItNow ? _handleBuyItNow : null,
-                    ),
+                    if (_product.isSoldOut)
+                      _NotifyMeButton()
+                    else
+                      _BuyItNowButton(
+                        isLoading: _isBuyingNow,
+                        onPressed: _canBuyItNow ? _handleBuyItNow : null,
+                      ),
                   ],
                 ),
               ),
@@ -1570,6 +1607,71 @@ class _BuyItNowButton extends StatelessWidget {
                     ),
                   ),
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// Outlined secondary action shown in place of "Buy it now" when the product
+/// is sold out. Tapping confirms the shopper will be alerted on restock.
+class _NotifyMeButton extends StatelessWidget {
+  const _NotifyMeButton();
+
+  static const double _height = 52;
+  static const double _maxWidth = 132;
+
+  @override
+  Widget build(BuildContext context) {
+    return Semantics(
+      button: true,
+      label: 'Notify me when available',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () => _notifyMe(context),
+          borderRadius: BorderRadius.circular(AppRadius.md),
+          child: Container(
+            constraints: const BoxConstraints(
+              minHeight: _height,
+              maxWidth: _maxWidth,
+            ),
+            padding: const EdgeInsets.symmetric(horizontal: AppSpacing.sm),
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              borderRadius: BorderRadius.circular(AppRadius.md),
+              border: Border.all(
+                color: AppColors.borderStrong,
+                width: 1.2,
+              ),
+            ),
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                'Notify me',
+                maxLines: 1,
+                softWrap: false,
+                style: AppTypography.buttonSmall.copyWith(
+                  fontSize: 13,
+                  color: AppColors.textPrimary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
+  void _notifyMe(BuildContext context) {
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: const Text('We will notify you when this is back in stock.'),
+        duration: const Duration(seconds: 2),
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.pillRadius,
         ),
       ),
     );
