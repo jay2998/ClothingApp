@@ -356,19 +356,27 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
                     ),
 
                     Row(
-                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.max,
                       children: [
-                        for (final tab in _tabs)
-                          _buildNavItem(
-                            tab: tab,
-                            isActive: tab.index == _currentIndex,
-                            // One shared cart drives the bag badge; the other
-                            // tabs take none.
-                            badgeCount: switch (tab.index) {
-                              3 => cart.itemCount,
-                              _ => 0,
-                            },
+                        for (int i = 0; i < _tabs.length; i++) ...[
+                          Expanded(
+                            flex: 1,
+                            child: _buildNavItem(
+                              tab: _tabs[i],
+                              isActive: _tabs[i].index == _currentIndex,
+                              badgeCount: switch (_tabs[i].index) {
+                                3 => cart.itemCount,
+                                _ => 0,
+                              },
+                            ),
                           ),
+                          if (i < _tabs.length - 1)
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: AppColors.border.withValues(alpha: 0.35),
+                            ),
+                        ],
                       ],
                     ),
                   ],
